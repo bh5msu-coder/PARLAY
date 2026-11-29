@@ -1,4 +1,5 @@
 'use client';
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { weekShareText } from '../lib/share-card.mjs';
 import { useLeague } from './LeagueProvider';
@@ -221,8 +222,14 @@ function LegDots({ graded }) {
 
 function WeekTabs({ store }) {
   const { state } = store;
+  const ref = useRef(null);
+  // The chip row scrolls sideways on a phone; bring the selected week into view instead of leaving it cut off.
+  useEffect(() => {
+    const el = ref.current && ref.current.querySelector('[aria-selected="true"]');
+    if (el && ref.current.scrollWidth > ref.current.clientWidth) ref.current.scrollLeft = el.offsetLeft - (ref.current.clientWidth - el.offsetWidth) / 2;
+  }, [state.selectedWeek]);
   return (
-    <div className="tabs" role="tablist" aria-label="Weeks">
+    <div className="tabs" role="tablist" aria-label="Weeks" ref={ref}>
       {store.weekTabNumbers().map((n) => (
         <button key={n} className="tab" role="tab" type="button" aria-selected={n === state.selectedWeek ? 'true' : 'false'} onClick={() => store.selectWeek(n)}>{'Wk ' + n}</button>
       ))}

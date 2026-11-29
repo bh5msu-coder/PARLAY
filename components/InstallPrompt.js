@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 
 const HIDE = 'hp_a2hs_hide';
 
@@ -56,6 +57,7 @@ export function InstallCard() {
 export function InstallBanner() {
   const [show, setShow] = useState(false);
   const [prompt, setPrompt] = useState(null);
+  const path = usePathname();
   useEffect(() => {
     if (isStandalone()) return undefined;
     try { if (localStorage.getItem(HIDE) === '1') return undefined; } catch (e) { /* show it */ }
@@ -64,7 +66,8 @@ export function InstallBanner() {
     window.addEventListener('beforeinstallprompt', on);
     return () => window.removeEventListener('beforeinstallprompt', on);
   }, []);
-  if (!show) return null;
+  // More already shows the full install card; a banner on top of it said the same thing twice.
+  if (!show || (path && path.startsWith('/more'))) return null;
   const dismiss = () => {
     try { localStorage.setItem(HIDE, '1'); } catch (e) { /* ignore */ }
     setShow(false);

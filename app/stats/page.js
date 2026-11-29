@@ -1,7 +1,7 @@
 import StatsView from '../../components/StatsView';
 
 export const metadata = {
-  title: 'Stats · Holm Parlay',
+  title: 'Stats',
   description: 'Elo, parlay awards, history, and the fun tables',
 };
 

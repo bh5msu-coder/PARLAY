@@ -1,7 +1,7 @@
 import MoreView from '../../components/MoreView';
 
 export const metadata = {
-  title: 'More · Holm Parlay',
+  title: 'More',
   description: 'Your name, appearance, home-screen install, alerts, and the rest of the league',
 };
 

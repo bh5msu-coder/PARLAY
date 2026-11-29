@@ -103,7 +103,9 @@ export default function BookingHost() {
   useEffect(() => {
     if (!active) return;
     try {
-      if (shouldAutoOpen(localStorage, active)) { setOpen(true); markSeen(localStorage, active); }
+      // Phones keep the launcher only: an auto-opened panel covered the week's main action and stacked on the install banner.
+      const phone = window.matchMedia && window.matchMedia('(max-width: 719px)').matches;
+      if (!phone && shouldAutoOpen(localStorage, active)) { setOpen(true); markSeen(localStorage, active); }
     } catch (e) { /* storage blocked: stay closed */ }
   }, [active]);
 
