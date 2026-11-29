@@ -739,6 +739,14 @@ details.manual>.row{margin-bottom:12px}
   .host__launch{right:24px;bottom:24px}
   .host{left:auto;right:24px;bottom:80px;width:380px}
 }
+/* Desktop: an open Sarge docks as a right rail and the page reflows beside it, so the line board is never under it.
+ *  Below 1280px the page beside a rail is too narrow for the desktop top bar; there the panel floats and does not
+ *  open on its own. */
+@media (min-width:1280px){
+  body:has(#host-panel){padding-right:404px}
+  body:has(#host-panel) .masthead{flex-wrap:wrap}
+  .host{top:16px;bottom:84px;max-height:none}
+}
 @media (prefers-reduced-motion:no-preference){.host{animation:host-in .16s ease-out}@keyframes host-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}}
 /* Theme menu (Topbar): System, Light, Dark. */
 .more--theme>summary.iconbtn{list-style:none}

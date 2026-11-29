@@ -60,3 +60,10 @@ test('size: buttons, tabs, chips, menus and fields are at least 44px tall', () =
   }
   assert.match(css, /\.infotip__btn::after\{[^}]*inset:-13px/, 'the 18px info button has a 44px tap area');
 });
+
+test('Sarge docks as a rail on wide desktop so it never covers the line board', () => {
+  const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
+  const host = readFileSync(new URL('../components/BookingHost.js', import.meta.url), 'utf8');
+  assert.match(css, /@media \(min-width:1280px\)\{\s*body:has\(#host-panel\)\{padding-right:404px\}/);
+  assert.match(host, /matchMedia\('\(max-width: 1279px\)'\)/);
+});

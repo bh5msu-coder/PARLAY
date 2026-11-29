@@ -103,8 +103,9 @@ export default function BookingHost() {
   useEffect(() => {
     if (!active) return;
     try {
-      // Phones keep the launcher only: an auto-opened panel covered the week's main action and stacked on the install banner.
-      const phone = window.matchMedia && window.matchMedia('(max-width: 719px)').matches;
+      // Phones and tablets keep the launcher only: there the panel floats over the page (it covered the week's main
+      // action and stacked on the install banner). From 1280px it docks as a rail beside the page, so it can open.
+      const phone = window.matchMedia && window.matchMedia('(max-width: 1279px)').matches;
       if (!phone && shouldAutoOpen(localStorage, active)) { setOpen(true); markSeen(localStorage, active); }
     } catch (e) { /* storage blocked: stay closed */ }
   }, [active]);
