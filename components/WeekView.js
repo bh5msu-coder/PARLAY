@@ -17,7 +17,8 @@ import InfoTip from './InfoTip';
 import { payerShare } from '../lib/league-store.mjs';
 import { buildRecap } from '../lib/recap.mjs';
 import { weeklyLegs, weeklyTickets } from '../lib/stats.mjs';
-import { toast } from '../lib/clients.mjs';
+import { SUPABASE_URL, toast } from '../lib/clients.mjs';
+import { isSlipUrl } from '../lib/slip-proof.mjs';
 import { DEFAULT_CHAT_URL } from '../lib/pick-form.mjs';
 import SweatBar from './SweatBar';
 import PickChanges from './PickChanges';
@@ -148,6 +149,7 @@ function StateChips({ week, savedRows, need, config, payers }) {
   const proof = 'Proof of placement: ' + rule(config, 'placementProof').text.charAt(0).toLowerCase() + rule(config, 'placementProof').text.slice(1);
   const t = st.ticket;
   const placed = t.state !== 'proposed';
+  const slip = week.slip && isSlipUrl(SUPABASE_URL, week.slip.url) ? week.slip : null;
   return (
     <section className="chips" aria-label="Week status">
       <div className="statechip">
@@ -163,8 +165,9 @@ function StateChips({ week, savedRows, need, config, payers }) {
       </div>
       <div className={'statechip' + (placed ? '' : ' statechip--no')}>
         <span className="label">Ticket <InfoTip k="ticketState" label="ticket state" /></span>
-        <span className="statechip__v">{TICKET_TEXT[t.state] || t.state}</span>
-        <span className="small muted">{t.evidence}{placed ? '' : ' ' + proof}</span>
+        <span className="statechip__v">{week.missed ? 'Not placed. Never submitted' : TICKET_TEXT[t.state] || t.state}</span>
+        <span className="small muted">{t.evidence}{placed || week.missed ? '' : ' ' + proof}</span>
+        {slip ? <a className="slipthumb" href={slip.url} target="_blank" rel="noreferrer"><img src={slip.url} alt={`Week ${week.week} bet slip`} loading="lazy" /><span className="small">Slip photo · tap to open</span></a> : null}
       </div>
     </section>
   );
@@ -252,7 +255,7 @@ export default function WeekView() {
   }
   const gr = state.graded[week.week];
   const legs = week.legs || [];
-  const pending = !!week.pendingTicket || !legs.length;
+  const pending = !week.missed && (!!week.pendingTicket || !legs.length);
   const participants = legs.length || (state.config.roster || []).length || 11;
   const split = rule(state.config, 'payoutSplit');
   const money = weekMoney(week);
@@ -297,6 +300,26 @@ export default function WeekView() {
     } else if (!gid || !groups[gid]) {
       rows.push(<LegRow key={g.leg.id || 'leg-' + rows.length} g={g} week={week} dead={dead} you={state.config.you} />);
     }
+  }
+
+  // A week the commissioner marked as never placed: no live ticket, no legs to sweat. Say so plainly.
+  if (week.missed) {
+    return (
+      <Page title={`Week ${week.week} parlay`} sub="Not placed">
+        <WeekTabs store={store} />
+        <section className="card">
+          <div className="card__head"><h2>No ticket this week</h2><span className="status status--unknown">Not placed</span></div>
+          <div className="card__body"><p>{`The Week ${week.week} parlay was never submitted to a sportsbook, so there is nothing to grade or pay out.`}</p></div>
+        </section>
+        {legs.length ? (
+          <section className="card">
+            <div className="card__head"><h2>Picks that week</h2><span className="sub">Never bet</span></div>
+            <ol className="legs">{legs.map((l, i) => <li key={l.id || i} className="leg"><span className="label">{whoLabel(l.who)}</span><span>{l.label}</span></li>)}</ol>
+          </section>) : null}
+        <h2 className="sectionhead">Ticket and money</h2>
+        <StateChips week={week} savedRows={null} need={participants} config={state.config} payers={payers} />
+      </Page>
+    );
   }
 
   return (
@@ -352,7 +375,7 @@ export default function WeekView() {
         </div>
         <div>
           <span className="label">Ticket</span>
-          <span className="big">{pending ? 'Not placed yet' : ticketState === 'proposed' ? `${legs.length} legs · not placed` : `${legs.length} legs · placed by ${week.placedBy ? whoLabel(week.placedBy) : '—'}`}</span>
+          <span className="big">{pending ? 'Not placed yet' : week.missed ? 'Not placed · never submitted' : ticketState === 'proposed' ? `${legs.length} legs · not placed` : `${legs.length} legs · placed by ${week.placedBy ? whoLabel(week.placedBy) : '—'}`}</span>
           <span className="small">{(state.config.abstain || []).length ? `${state.config.abstain.map((x) => sitHandle(x)).join(', ')} sits` : ''}</span>
         </div>
         <div>

@@ -12,6 +12,7 @@ import { recapFacts } from '../lib/recap-facts.mjs';
 import { mergeSettings, mergeNicknames, changedNicknames, NICK_MAX } from '../lib/league-config.mjs';
 import { withoutMergedPayments } from '../lib/payments.mjs';
 import { weekToRows } from '../lib/week-rows.mjs';
+import { applyProof, attachSlip, proofStatus, SLIP_MAX_BYTES } from '../lib/slip-proof.mjs';
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
@@ -350,8 +351,74 @@ function WeekEditor({ store }) {
         {isSaved ? <button className="btn btn--ghost" type="button" onClick={remove}>Delete week</button> : null}
       </div>
     </section>
+    <SlipProof key={'proof-' + wk.week} store={store} wk={wk} />
     <SlipImport key={'slip-' + wk.week} store={store} wk={wk} />
     </>
+  );
+}
+
+/** Shrink a phone photo to at most 1600px on the long side and re-encode it as JPEG, so it fits the
+ *  upload limit and loads fast on the Week page. Falls back to the original file if the browser can't
+ *  draw it (an image type it can't decode). */
+async function shrinkPhoto(file) {
+  const asIs = async () => ({ contentType: file.type, data: await new Promise((ok, no) => {
+    const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = no; r.readAsDataURL(file);
+  }) });
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    return { contentType: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.82) };
+  } catch (e) { return asIs(); }
+}
+
+/** Proof the ticket was placed: upload a slip photo, mark it placed without one, or mark the week as
+ *  never placed. Changes the draft only; Save week records it. */
+function SlipProof({ store, wk }) {
+  const { state } = store;
+  const [, setN] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState('');
+  const st = proofStatus(wk);
+  const bump = (msg) => { wk.__rev = (wk.__rev || 0) + 1; setN((n) => n + 1); store.emit(); if (msg) toast(msg); };
+  const upload = async (file) => {
+    if (!file) return;
+    setBusy(true);
+    try {
+      const img = await shrinkPhoto(file);
+      if (Math.floor(img.data.length * 0.75) > SLIP_MAX_BYTES) throw new Error('Photo is too large even after shrinking');
+      const r = await fetch('/api/slip', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pass: state.admin.pass, week: Number(wk.week), contentType: img.contentType, data: img.data }) });
+      const out = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(out.error || 'Upload failed (' + r.status + ')');
+      attachSlip(wk, out, note);
+      bump('Slip photo attached. Save week to keep it.');
+    } catch (e) { toast(e.message); }
+    setBusy(false);
+  };
+  const mark = (status) => { applyProof(wk, status, note); bump(status === 'missed' ? 'Marked not placed. Save week to keep it.' : status === 'placed' ? 'Marked placed. Save week to keep it.' : 'Cleared. Save week to keep it.'); };
+  const statusText = st === 'missed' ? 'Not placed (never submitted)' : st === 'placed' ? (wk.slip && wk.slip.url ? 'Placed, slip photo on file' : 'Placed, no slip photo') : 'Not marked placed yet';
+  return (
+    <section className="card">
+      <div className="card__head"><h2>Placed proof</h2><span className="sub">{`Week ${wk.week || '?'} · ${statusText}`}</span></div>
+      <div className="card__body form">
+        <p className="muted">Upload a photo or screenshot of the placed slip. It shows on the week for everyone and marks the ticket placed. No slip? Mark it placed anyway, or mark a week that was never submitted. Then Save week.</p>
+        {wk.slip && wk.slip.url ? (
+          <a className="slipthumb" href={wk.slip.url} target="_blank" rel="noreferrer"><img src={wk.slip.url} alt={`Week ${wk.week} bet slip`} /></a>) : null}
+        <div className="field"><label htmlFor="proof-note">Note (optional, e.g. who placed it)</label><input id="proof-note" type="text" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Placed by Chas on DraftKings" /></div>
+        <div className="inline">
+          <label className={'btn btn--primary' + (busy ? ' is-busy' : '')} aria-disabled={busy || !wk.week ? 'true' : undefined}>
+            {busy ? 'Uploading…' : wk.slip && wk.slip.url ? 'Replace slip photo' : 'Upload slip photo'}
+            <input type="file" accept="image/*" hidden disabled={busy || !wk.week} onChange={(e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; upload(f); }} />
+          </label>
+          {st !== 'placed' ? <button className="btn btn--secondary" type="button" onClick={() => mark('placed')}>Mark placed, no slip</button> : null}
+          {st !== 'missed' ? <button className="btn btn--ghost" type="button" onClick={() => mark('missed')}>Mark not placed</button> : null}
+          {st !== 'open' ? <button className="btn btn--ghost" type="button" onClick={() => mark('open')}>Clear</button> : null}
+        </div>
+      </div>
+    </section>
   );
 }
 
