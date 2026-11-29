@@ -869,3 +869,45 @@ a.btn--cta:hover{color:var(--on-cta)}
 .a2hs p{margin:0 0 8px;font-size:15px;line-height:20px}
 @media (min-width:720px){.a2hs{display:none}}
 .slots--compact{margin-top:4px}
+
+/* Quieter pass (2026-11-29, web review + UXKIN references: Apple Sports, The Athletic, and dark condensed
+ *  systems such as Eraser and BitcoinOS). Those let hairlines, type and one accent do the work. This pass
+ *  removes the generated-template tells: colored stripes down the left of cards, glows behind the hero,
+ *  soft drop shadows on every card, neon-filled pills and letter-spaced capitals on every label.
+ *  Kept on purpose: the condensed display face, the green on bet buttons and selected lines, orange for
+ *  Make a pick, and every win/loss/open color. Last in the file so it wins over the earlier rounds. */
+.card{box-shadow:none}
+.thisweek,.hero,.sweat,.mypick,.loadnote,.card--alert{border-left-width:1px}
+.thisweek,.thisweek--locked,.thisweek--settled,.hero,.hero--live,.mypick{border-left-color:var(--line)}
+.hero--win{border-color:color-mix(in srgb,var(--win) 45%,var(--line))}
+.hero--loss{border-color:color-mix(in srgb,var(--loss) 45%,var(--line))}
+.sweat,.loadnote,.card--alert{border-color:color-mix(in srgb,var(--accent2) 45%,var(--line))}
+.sweat--dead,.loadnote--bad{border-color:color-mix(in srgb,var(--loss) 50%,var(--line))}
+.hero,.hero--win,.hero--loss{background:var(--surface-100)}
+.oread,.rivalry__stat{border-left:0;padding-left:0}
+.rivalry.on{border-left:0;padding-left:16px;background:var(--surface-200)}
+.champ{border-left-width:1px}
+
+/* Labels read as words, not shouting. Table headers stay small caps, the way score tables set them. */
+.eyebrow,.label,.field label,.sectionhead,.sweat__title,.stats__group,.leg__who,.track__who,.lgame__cols span,.schart__picklab{text-transform:none;letter-spacing:0;font-size:13px}
+th{letter-spacing:.04em}
+.lockup__eyebrow{letter-spacing:.02em}
+
+/* State pills: tinted, not filled with neon. Shape plus color still carry the state. */
+.thisweek__pill{text-transform:none;letter-spacing:0;background:color-mix(in srgb,var(--brand) 16%,transparent);color:var(--brand);border:1px solid color-mix(in srgb,var(--brand) 45%,transparent)}
+.thisweek__pill--locked{background:color-mix(in srgb,var(--accent2) 16%,transparent);color:var(--accent2);border-color:color-mix(in srgb,var(--accent2) 45%,transparent)}
+.thisweek__pill--settled{background:transparent;color:var(--ink);border-color:var(--line-strong)}
+.status,.pill{text-transform:none;letter-spacing:0}
+
+/* Segmented controls: the selected segment is the ink color, like a native segmented control.
+ *  Green stays for bets (lines, props, the bet button) so it keeps meaning "this is a bet". */
+.tab[aria-selected="true"],.tab[aria-pressed="true"]{background:var(--ink);color:var(--surface-0)}
+
+/* Sarge: a plain launcher and a panel framed like every other card. */
+.host__launch{text-transform:none;letter-spacing:0;font:600 15px/18px var(--font-sans);border-width:1px;border-color:var(--line-strong);color:var(--ink);box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.host__launch svg{color:var(--accent2)}
+.host{border-color:var(--line-strong);box-shadow:0 12px 28px rgba(0,0,0,.35)}
+.host__head{color:var(--ink-muted)}
+.host__title h2{text-transform:none;letter-spacing:0}
+/* The install banner and Sarge's button shared the bottom-right corner on phones; the banner wins until dismissed. */
+body:has(.a2hs) .host__launch{display:none}

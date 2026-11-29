@@ -21,7 +21,7 @@ export const metadata = {
   metadataBase: new URL(SITE),
   openGraph: { siteName: 'Our Holm League', type: 'website', title: 'Our Holm League', description: 'League history, the chat and the weekly parlay' },
   twitter: { card: 'summary_large_image' },
-  title: 'Our Holm League',
+  title: { default: 'Our Holm League', template: '%s · Holm Parlay' },
   description: 'Our Holm League: 16 seasons of league history, the chat, and the weekly parlay',
   manifest: '/manifest.webmanifest',
   icons: { icon: [{ url: '/favicon-48.png', sizes: '48x48', type: 'image/png' }, { url: '/icon-192.png', sizes: '192x192', type: 'image/png' }], shortcut: '/favicon.ico', apple: '/apple-touch-icon.png' },
