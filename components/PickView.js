@@ -147,7 +147,7 @@ export default function PickView() {
               </div>
             </div>
           )}
-          <LineBoard games={state.pick.games} form={f} submissions={submissions} you={youSet} espn={store.espn}
+          <LineBoard games={state.pick.games} week={week} form={f} submissions={submissions} you={youSet} espn={store.espn}
             onTap={(next) => { Object.assign(state.pick.form, next, { who: f.who }); store.emit(); }}
             onClear={() => { store.resetPickForm(); store.emit(); }}
             onSave={() => submitPick('web')}

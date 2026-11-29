@@ -83,7 +83,7 @@ export default function QuickPick() {
             </select>
           </div>
         )}
-        <LineBoard games={state.pick.games} form={f} submissions={submissions} you={you} espn={store.espn}
+        <LineBoard games={state.pick.games} week={week} form={f} submissions={submissions} you={you} espn={store.espn}
           onTap={(next) => { Object.assign(state.pick.form, next, { who: f.who }); store.emit(); }}
           onClear={() => { store.resetPickForm(); store.emit(); }}
           onSave={submit}
