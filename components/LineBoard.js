@@ -5,11 +5,12 @@ import { fmtLine, fmtPrice, legMarket, tapToForm } from '../lib/pick-lines.mjs';
 import { formToLeg } from '../lib/pick-form.mjs';
 import { formPropKey, legPropKey } from '../lib/props.mjs';
 import PropsPanel from './PropsPanel';
+import TypedBet from './TypedBet';
 
 /** Tap-a-line pick board: every game this week with its spread, total and moneyline from the
  *  ESPN odds feed, plus a Props button per game (Anytime TD, First TD, which team scores first).
  *  One tap fills the pick form; a sticky bar confirms and saves. */
-export default function LineBoard({ games, form, submissions, you, espn, onTap, onSave, onClear, onManual }) {
+export default function LineBoard({ games, week, form, submissions, you, espn, onTap, onSave, onClear, onManual }) {
   const [openGame, setOpenGame] = useState('');
   // Started games cannot be picked; keep them out of the way.
   const all = games || [];
@@ -58,6 +59,7 @@ export default function LineBoard({ games, form, submissions, you, espn, onTap, 
         <span className="label">Tap a line or a prop</span>
         <span className="muted">{(book ? book + ' lines via ESPN' : 'Lines via ESPN') + ' · your book may differ'}</span>
       </div>
+      <TypedBet games={all} week={week} you={you} espn={espn} onTap={onTap} />
       {mine ? <p className="lineboard__mine">{`Your pick: ${mine.leg.label || 'In'}. Tap another to change it.`}</p> : null}
       <div className="lineboard__grid">
         {list.map((g) => {
@@ -87,7 +89,7 @@ export default function LineBoard({ games, form, submissions, you, espn, onTap, 
                 </>
               ) : <p className="lgame__nolines">{`${g.away} @ ${g.home} · lines not posted yet`}</p>}
               <button type="button" className="lgame__props" aria-expanded={open} onClick={() => setOpenGame(open ? '' : gk)}>
-                {open ? 'Close props' : 'Props: Anytime TD · First TD · Scores first'}
+                {open ? 'Close props' : 'Props: yards, TDs, scores first'}
               </button>
               {open ? <PropsPanel game={g} espn={espn} form={form} you={you} takenProps={takenProps} onTap={onTap} onManual={onManual} /> : null}
             </div>

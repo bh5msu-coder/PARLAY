@@ -106,6 +106,11 @@ Standings reads the **weekly record** (the Supabase weeks plus live grades). Bet
 - "Won share" shows "not decided" until the commissioner sets the `payoutSplit` rule. The site does not assume an even split.
 - The **Data discrepancies** card, on both Standings and Bets, lists the output of `lib/reconcile.mjs`.
 
+## Typed bets and props
+
+- **Typed bets.** Sarge and the "Type your bet" box on the line board share one reader (`hostReply` in `lib/host.mjs`). No AI model is called. A bet with no number ("Bills spread", "NO at CIN over") takes the current DraftKings line and price from the board; a typed number is kept and the read-back names the current line. Games that have kicked off are refused. Nothing saves until the manager taps Save pick.
+- **Player props.** `GET /api/espn?path=props&event=&away=&home=` returns DraftKings prop lines from ESPN's public odds feed, named from the two team rosters (`lib/prop-lines.mjs`). ESPN lists the line but not the price, so prop prices stay blank unless the manager types one. Only stats the box-score grader settles are offered: passing, rushing and receiving yards, receptions, passing TDs, interceptions, anytime and first TD. Tackles, longest plays, milestones and quarter props are refused.
+
 ## League features
 
 These are built only from recorded results, with no new rules:

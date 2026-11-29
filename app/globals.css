@@ -815,7 +815,7 @@ a.btn--cta:hover{color:var(--on-cta)}
 @media (hover:hover){.lgame__props:hover{background:var(--surface-100)}}
 @media (min-width:720px){.lgame--open{grid-column:1/-1}}
 .props{display:flex;flex-direction:column;gap:10px}
-.props__tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;background:var(--surface-0);border-radius:12px}
+.props__tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;background:var(--surface-0);border-radius:12px}
 .props__tabs .seg__btn{min-height:48px;padding:6px 4px;font:700 14px/18px var(--font-sans);border-radius:9px;white-space:normal}
 .props__tabs .seg__btn[aria-pressed="true"]{background:var(--brand);color:var(--on-brand);box-shadow:none}
 .props__filter{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -825,6 +825,22 @@ a.btn--cta:hover{color:var(--on-cta)}
 .props__grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 @media (min-width:720px){.props__grid{grid-template-columns:repeat(4,minmax(0,1fr))}.props__grid--two{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .props__none{margin:0}
+/* Type-a-bet box on the line board (components/TypedBet.js). */
+.typedbet{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.typedbet__row{display:flex;gap:8px}
+.typedbet__row input{flex:1;min-width:0;min-height:44px}
+.typedbet__hint{margin:0;font-size:13px;line-height:17px}
+.typedbet__reply{padding:8px 12px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface-200);font-size:14px;line-height:20px}
+.typedbet__reply p{margin:0}.typedbet__reply p+p{margin-top:4px}
+.typedbet__reply--no{border-color:var(--loss, var(--line-strong))}
+/* DraftKings line rows in the props panel: the player, then Over and Under buttons with the line. */
+.props__lines{display:grid;grid-template-columns:minmax(0,1fr);gap:6px 24px}
+@media (min-width:720px){.props__lines{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}}
+.pline{display:grid;grid-template-columns:minmax(0,1fr) 96px 96px;gap:6px;align-items:center}
+.pline__who{display:flex;flex-direction:column;min-width:0}
+.pline__who strong{font:700 15px/19px var(--font-sans);overflow-wrap:anywhere}
+.pline__who .muted{font-size:13px;line-height:17px}
+@media (max-width:719px){.pline{grid-template-columns:minmax(0,1fr) 84px 84px}}
 .props__more{align-self:flex-start}
 .pbtn{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;min-height:56px;min-width:0;padding:8px 12px;border-radius:10px;border:2px solid var(--line-strong);background:var(--surface-100);color:var(--ink);cursor:pointer;text-align:left}
 .pbtn__name{font:700 15px/19px var(--font-sans);overflow-wrap:anywhere}

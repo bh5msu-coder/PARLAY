@@ -2,13 +2,16 @@
 import { useEffect, useState } from 'react';
 import { whoLabel } from '../lib/ident.mjs';
 import { filterPlayers, firstScoreToForm, formPropKey, propToForm, SKILL_POSITIONS } from '../lib/props.mjs';
+import { propLineToForm, STAT_LABEL, TD_KEYS } from '../lib/prop-lines.mjs';
 
-const TABS = [['anyTD', 'Anytime TD'], ['firstTD', 'First TD'], ['first', 'Scores first']];
+const TABS = [['lines', 'Yards & more'], ['anyTD', 'Anytime TD'], ['firstTD', 'First TD'], ['first', 'Scores first']];
 
-/** One game's props: tap a player for Anytime TD or First TD, or a team for which side scores first.
- *  Players come from ESPN's team rosters; if they don't load, the typed form below still works. */
+/** One game's props: DraftKings over/under lines (yards, receptions, passing TDs, interceptions) with the line
+ *  filled in, a player for Anytime TD or First TD, or a team for which side scores first. Lines and players come
+ *  from ESPN; if they don't load, the typed form below still works. ESPN lists prop lines without prices. */
 export default function PropsPanel({ game, espn, form, you, takenProps, onTap, onManual }) {
-  const [tab, setTab] = useState('anyTD');
+  const [tab, setTab] = useState('lines');
+  const [book, setBook] = useState(null);
   const [pos, setPos] = useState('');
   const [query, setQuery] = useState('');
   const [teams, setTeams] = useState(null);
@@ -19,6 +22,14 @@ export default function PropsPanel({ game, espn, form, you, takenProps, onTap, o
     Promise.all([load(game.awayId), load(game.homeId)]).then(([away, home]) => { if (live) setTeams({ away, home }); });
     return () => { live = false; };
   }, [game.awayId, game.homeId, espn]);
+
+  useEffect(() => {
+    if (tab !== 'lines' || book) return undefined;
+    let live = true;
+    const get = espn && espn.props ? espn.props(game).catch(() => ({ props: [] })) : Promise.resolve({ props: [] });
+    get.then((d) => { if (live) setBook(((d && d.props) || []).filter((p) => !TD_KEYS.includes(p.stat))); });
+    return () => { live = false; };
+  }, [tab, book, game, espn]);
 
   const current = formPropKey(form);
   const prefix = `${game.away}|${game.home}|`;
@@ -55,7 +66,36 @@ export default function PropsPanel({ game, espn, form, you, takenProps, onTap, o
       <div className="props__tabs" role="group" aria-label="Prop type">
         {TABS.map(([v, t]) => <button key={v} type="button" className="seg__btn" aria-pressed={tab === v} onClick={() => setTab(v)}>{t}</button>)}
       </div>
-      {tab === 'first' ? (
+      {tab === 'lines' ? (
+        !book ? <p className="muted props__none" role="status">Loading DraftKings lines…</p> : !book.length ? (
+          <p className="muted props__none">DraftKings has no player lines for this game yet. Use More props below to type one.</p>
+        ) : (
+          <>
+            <input type="search" aria-label="Find a player" placeholder="Find a player" value={query} onChange={(e) => setQuery(e.target.value)} />
+            {Object.keys(STAT_LABEL).filter((st) => !TD_KEYS.includes(st)).map((st) => {
+              const rows = book.filter((p) => p.stat === st && (!query.trim() || p.player.toLowerCase().includes(query.trim().toLowerCase())));
+              if (!rows.length) return null;
+              return (
+                <div className="props__team" key={st}>
+                  <span className="label">{STAT_LABEL[st].replace(/^./, (c) => c.toUpperCase())}</span>
+                  <div className="props__lines">
+                    {rows.map((p) => (
+                      <div className="pline" key={p.player + st}>
+                        <span className="pline__who"><strong>{p.player}</strong><span className="muted">{`${p.team} ${p.pos}`}</span></span>
+                        {['over', 'under'].map((side) => {
+                          const next = propLineToForm(game, p, side, you);
+                          return button(`${st}-${side}-${p.player.toLowerCase()}`, `${side === 'under' ? 'U' : 'O'} ${p.line}`, side === 'under' ? 'Under' : 'Over', next);
+                        })}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+            <p className="muted props__none">DraftKings lines via ESPN, no prices listed. Graded from the ESPN box score.</p>
+          </>
+        )
+      ) : tab === 'first' ? (
         <div className="props__grid props__grid--two">
           {button('first-' + game.away, game.away, 'scores first', firstScoreToForm(game, 'away', you))}
           {button('first-' + game.home, game.home, 'scores first', firstScoreToForm(game, 'home', you))}
@@ -74,7 +114,7 @@ export default function PropsPanel({ game, espn, form, you, takenProps, onTap, o
           {group(game.home, teams.home)}
         </>
       )}
-      <button type="button" className="btn btn--ghost btn--sm props__more" onClick={() => onManual(game)}>More props: yards, receptions, custom line</button>
+      <button type="button" className="btn btn--ghost btn--sm props__more" onClick={() => onManual(game)}>Type a prop by hand: any player, any line</button>
     </div>
   );
 }

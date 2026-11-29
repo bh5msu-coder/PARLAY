@@ -8,7 +8,8 @@ import { weeklyLegs } from '../lib/stats.mjs';
 import { toast } from '../lib/clients.mjs';
 import { legToForm, placedTicketPicks } from '../lib/pick-form.mjs';
 import { savedPickText, waShareHref } from '../lib/pick-share.mjs';
-import { HOST_NAME, hostBriefing, hostIntro, hostReply, markSeen, shouldAutoOpen } from '../lib/host.mjs';
+import { HOST_NAME, findGame, findGameByTeam, gameFor, hostBriefing, hostIntro, hostReply, markSeen, shouldAutoOpen } from '../lib/host.mjs';
+import { statFromText } from '../lib/prop-lines.mjs';
 
 /** Quick asks. Each one is answered from the store with lib/host.mjs; nothing here calls a model. */
 const CHIPS = [
@@ -95,6 +96,7 @@ export default function BookingHost() {
   const [thread, setThread] = useState([]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(-1);
+  const [thinking, setThinking] = useState(false);
   const router = useRouter();
   const endRef = useRef(null);
   const inputRef = useRef(null);
@@ -125,13 +127,29 @@ export default function BookingHost() {
   const roster = ident.parlayRoster();
   const placed = active ? placedTicketPicks(store.weekRecord(active)).length > 0 : false;
   const canPick = !!b.you && roster.includes(b.you) && !placed;
-  const ask = (text) => {
+  /** DraftKings prop lines for the games a typed prop could mean: the game it names, else every game not yet
+   *  started (so "Burrow over 0.5 INT" works without the teams). Read only when the text names a prop stat. */
+  const loadBooks = async (q, games) => {
+    if (!statFromText(q) || !store.espn || !store.espn.props) return [];
+    const named = findGame(q);
+    const pair = named ? named.game : findGameByTeam(q, games);
+    const one = pair ? gameFor(games, pair) : null;
+    const list = one ? [one] : games.filter((g) => g && g.pre && g.id);
+    const books = await Promise.all(list.map((g) => store.espn.props(g).then((d) => ({ game: g, props: (d && d.props) || [] })).catch(() => ({ game: g, props: [] }))));
+    return books.filter((x) => x.props.length);
+  };
+  const ask = async (text) => {
     const q = String(text || '').trim();
-    if (!q) return;
-    const r = hostReply(q, b, { roster, games: store.state.pick.games });
+    if (!q || thinking) return;
+    const games = store.state.pick.games || [];
+    setInput('');
+    setThinking(true);
+    let books = [];
+    try { books = await loadBooks(q, games); } catch (e) { books = []; }
+    setThinking(false);
+    const r = hostReply(q, b, { roster, games, books });
     const lines = r.leg && r.ok && placed ? [`Week ${active} is already placed, so I can't take a new pick for it.`] : r.lines;
     setThread((t) => t.concat([{ from: 'you', lines: [q] }, { from: 'host', lines, bet: r.bet, leg: r.leg, canSave: !!(r.ok && r.leg && canPick) }]).slice(-20));
-    setInput('');
   };
   const say = (lines, extra) => setThread((t) => t.concat([Object.assign({ from: 'host', lines }, extra || {})]).slice(-20));
   const closeBet = (m) => setThread((t) => t.map((x) => (x === m ? Object.assign({}, x, { done: true }) : x)));
@@ -188,11 +206,12 @@ export default function BookingHost() {
               </label>
             ) : null}
             {thread.map((m, i) => <Bubble key={i} {...m} busy={busy === i} onSave={() => save(m, i)} onEdit={() => edit(m)} />)}
+            {thinking ? <p className="host__fine" role="status">Checking DraftKings lines…</p> : null}
             <div ref={endRef} />
           </div>
           {b.you ? (
             <div className="host__chips">
-              {canPick ? <button type="button" className="btn btn--cta btn--sm" onClick={() => { say(['Type your bet below, like "Bills -3.5", "Chiefs ML" or "KC at LV Kelce anytime TD". I\u2019ll read it back before anything is saved.']); if (inputRef.current) inputRef.current.focus(); }}>Make my pick</button> : null}
+              {canPick ? <button type="button" className="btn btn--cta btn--sm" onClick={() => { say(['Type your bet below, like "Bills -3.5", "Bills spread", "NO at CIN over", "Chiefs ML" or "Burrow over 0.5 INT". Leave the number off and I use the current DraftKings line. I\u2019ll read it back before anything is saved.']); if (inputRef.current) inputRef.current.focus(); }}>Make my pick</button> : null}
               {CHIPS.map(([label, q]) => <button key={label} type="button" className="btn btn--secondary btn--sm" onClick={() => ask(q)}>{label}</button>)}
 
             </div>
@@ -200,8 +219,8 @@ export default function BookingHost() {
           <form className="host__form" onSubmit={submit}>
             <label className="sr-only" htmlFor="host-input">Ask the host</label>
             <input id="host-input" ref={inputRef} value={input} onChange={(e) => setInput(e.target.value)} maxLength={200}
-              placeholder="Type a bet (Bills -3.5) or ask" autoComplete="off" />
-            <button type="submit" className="btn btn--primary btn--sm">Send</button>
+              placeholder="Type a bet (Bills spread, Burrow over 0.5 INT) or ask" autoComplete="off" />
+            <button type="submit" className="btn btn--primary btn--sm" disabled={thinking}>Send</button>
           </form>
           <p className="host__fine host__foot">A pick is saved only when you tap Save pick. I never place a wager; a person places the ticket.</p>
         </section>
