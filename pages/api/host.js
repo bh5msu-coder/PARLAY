@@ -3,7 +3,7 @@
  *  returns a few sentences. It has no tools, never reads or writes /api/pick or Supabase, and cannot save,
  *  submit or place anything. Needs ANTHROPIC_API_KEY (server-only); HOST_MODEL overrides the model.
  *  Cost guards: small model, short max_tokens, cached system prompt, a 2 KB facts cap, a per-IP limit and a
- *  daily global cap (per server instance). */
+ *  per-server daily cap, and a shared daily cap in the database (migration 014) that fails closed. */
 
 export const HOST_MODEL = process.env.HOST_MODEL || 'claude-haiku-5-5';
 export const LIMITS = { questionChars: 300, factsBytes: 2048, maxTokens: 250, perIpPerHour: 20, perDay: 300 };
@@ -57,9 +57,28 @@ export function rateLimit(ip, now = Date.now()) {
   return '';
 }
 
-function clientIp(req) {
-  const fwd = String((req.headers && req.headers['x-forwarded-for']) || '').split(',')[0].trim();
-  return fwd || (req.socket && req.socket.remoteAddress) || 'unknown';
+/** The caller's address as Vercel saw it. x-vercel-forwarded-for and x-real-ip are set by Vercel's edge and
+ *  can't be forged by the caller; the first x-forwarded-for hop can, so it is only a last resort. */
+export function clientIp(req) {
+  const h = (req && req.headers) || {};
+  const first = (v) => String(v || '').split(',')[0].trim();
+  return first(h['x-vercel-forwarded-for']) || first(h['x-real-ip']) || first(h['x-forwarded-for']) || (req.socket && req.socket.remoteAddress) || 'unknown';
+}
+
+/** The shared daily cap (migration 014): one counter in the database for every server copy. Fails closed:
+ *  with no server key, or when the database can't be reached, no question goes to the model. */
+async function takeSharedQuota() {
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+  if (!key) return false;
+  const url = process.env.SUPABASE_URL || 'https://ivucfpduvaiyxjcqbsqa.supabase.co';
+  try {
+    const r = await fetch(`${url}/rest/v1/rpc/holm_host_take`, {
+      method: 'POST',
+      headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_limit: LIMITS.perDay }),
+    });
+    return r.ok && (await r.json()) === true;
+  } catch (e) { return false; }
 }
 
 export default async function handler(req, res) {
@@ -70,6 +89,7 @@ export default async function handler(req, res) {
   if (!v.ok) { res.status(400).json({ error: v.error }); return; }
   const limited = rateLimit(clientIp(req));
   if (limited) { res.status(429).json({ error: limited }); return; }
+  if (!(await takeSharedQuota())) { res.status(429).json({ error: 'The Host is resting for the day. Try again tomorrow.' }); return; }
   try {
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
