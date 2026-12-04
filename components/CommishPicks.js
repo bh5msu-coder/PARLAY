@@ -14,7 +14,7 @@ const when = (iso) => {
 
 /** The pick form for one manager. Changing the bet clears an untouched label so it is rebuilt from the
  *  new fields; a label the commissioner typed is kept. */
-function PickForm({ form, games, onChange, onSave, onCancel, busy }) {
+function PickForm({ form, games, onChange, onSave, onCancel, busy, nextName }) {
   const f = form;
   const set = (k, v) => {
     const next = Object.assign({}, f, { [k]: v });
@@ -56,11 +56,12 @@ function PickForm({ form, games, onChange, onSave, onCancel, busy }) {
         {f.type === 'spread' || f.type === 'total' || (f.type === 'player' && !tdProp) ? <div className="field"><label htmlFor="cp-line">Line</label><input id="cp-line" type="number" step="any" value={f.line} onChange={(e) => set('line', e.target.value)} /></div> : null}
       </div>
       <div className="row">
-        <div className="field"><label htmlFor="cp-label">Label on the ticket</label><input id="cp-label" type="text" placeholder={formToLeg(Object.assign({}, f, { label: '' })).label} value={f.label} onChange={(e) => set('label', e.target.value)} /></div>
+        <div className="field"><label htmlFor="cp-label">Label on the ticket</label><input id="cp-label" type="text" placeholder={(f.team || f.player || f.line !== '') ? formToLeg(Object.assign({}, f, { label: '' })).label : 'Chiefs ML'} value={f.label} onChange={(e) => set('label', e.target.value)} /></div>
         <div className="field"><label htmlFor="cp-odds">Price (optional)</label><input id="cp-odds" type="number" placeholder="-110" value={f.odds} onChange={(e) => set('odds', e.target.value)} /></div>
       </div>
       <div className="inline">
-        <button className="btn btn--primary" type="button" onClick={onSave} disabled={busy}>{busy ? 'Saving…' : `Save ${ident.nick(f.who) || 'pick'}'s pick`}</button>
+        <button className="btn btn--primary" type="button" onClick={() => onSave(false)} disabled={busy}>{busy ? 'Saving…' : `Save ${ident.nick(f.who) || 'pick'}'s pick`}</button>
+        {nextName ? <button className="btn btn--secondary" type="button" onClick={() => onSave(true)} disabled={busy}>{`Save, then add ${nextName}`}</button> : null}
         <button className="btn btn--ghost" type="button" onClick={onCancel} disabled={busy}>Cancel</button>
       </div>
     </div>
@@ -69,10 +70,11 @@ function PickForm({ form, games, onChange, onSave, onCancel, busy }) {
 
 /** Commissioner: add or change any manager's pick for a week. Saves go through /api/pick with the
  *  passphrase, so they follow the same rules as a manager's own save and show in Pick changes as
- *  made by the commissioner. A placed or locked week is fixed in Week ticket instead. */
-export default function CommishPicks({ store }) {
+ *  made by the commissioner. A placed or locked week is fixed on the Ticket tab instead. */
+export default function CommishPicks({ store, onTicket }) {
   const { state } = store;
-  const openWeek = state.pick.week || openPickWeek(state.weeks, state.nfl);
+  // The current week: the one taking picks now (ESPN's active week), never the last finished one.
+  const openWeek = openPickWeek(state.weeks, state.nfl);
   const [week, setWeek] = useState(openWeek);
   const [rows, setRows] = useState(null);
   const [err, setErr] = useState('');
@@ -96,13 +98,21 @@ export default function CommishPicks({ store }) {
 
   const list = commishPickRows(roster, rows || [], (n) => ident.canonical(n));
   const have = list.filter((p) => p.label).length;
+  const firstMissing = list.find((p) => !p.label) || null;
   const weeks = Array.from(new Set(state.weeks.map((w) => w.week).filter((n) => n > 0).concat([openWeek]))).sort((a, b) => b - a);
 
   const edit = (p) => {
     const base = p.row ? legToForm(p.row.leg, p.who) : blankPickForm(p.who);
     setForm(Object.assign(base, { labelTouched: false }));
   };
-  const save = async () => {
+  /** The next manager after `who` (roster order, wrapping) with no pick yet, or null. */
+  const nextMissing = (who, picksNow) => {
+    const lst = commishPickRows(roster, picksNow, (n) => ident.canonical(n));
+    const i = lst.findIndex((p) => p.who === who);
+    const order = lst.slice(i + 1).concat(lst.slice(0, Math.max(i, 0)));
+    return order.find((p) => !p.label && p.who !== who) || null;
+  };
+  const save = async (thenNext) => {
     const who = form.who;
     const leg = formToLeg(form);
     const errs = validatePick(leg, who, roster);
@@ -115,8 +125,10 @@ export default function CommishPicks({ store }) {
       if (!r.ok) { toast(d.error || 'Save failed (' + r.status + ')'); setBusy(false); return; }
       const name = ident.nick(who) || who;
       toast(d.warning ? `${name}: ${d.warning}` : d.committed ? `${name}'s pick saved. All 11 in, ticket rebuilt` : `${name}'s pick saved`);
-      setRows(d.picks || rows);
-      setForm(null);
+      const picksNow = d.picks || rows;
+      setRows(picksNow);
+      const nxt = thenNext ? nextMissing(who, picksNow) : null;
+      setForm(nxt ? Object.assign(blankPickForm(nxt.who), { labelTouched: false }) : null);
       if (week === state.pick.week) await store.loadPicks(week).catch(() => {});
       if (d.committed) await store.loadData();
       store.emit();
@@ -134,8 +146,14 @@ export default function CommishPicks({ store }) {
             {weeks.map((n) => <option key={n} value={String(n)}>{'Week ' + n + (n === openWeek ? ' (open)' : '')}</option>)}
           </select>
         </div>
-        <p className="muted small">Add or change anyone’s pick. It saves to the board like their own, and Pick changes on the week shows it was you.</p>
-        {frozen ? <p className="rules rules--info">{`Week ${week}'s ticket is ${record.locked ? 'locked' : 'placed'}, so its picks are final. Fix a leg in Week ticket above.`}</p> : null}
+        <p className="muted small">For anyone who can’t get on the site: add or change their pick here. It saves to the board like their own, and Pick changes on the week shows it was you.</p>
+        {frozen ? (
+          <div className="rules rules--info">{`Week ${week}'s ticket is ${record.locked ? 'locked' : 'placed'}, so its picks are final. Change a leg on the ticket instead. `}
+            {onTicket ? <button className="btn btn--secondary btn--sm" type="button" onClick={onTicket}>Open Ticket</button> : null}
+          </div>) : null}
+        {!frozen && rows && !form && firstMissing ? (
+          <div className="inline"><button className="btn btn--primary" type="button" onClick={() => edit(firstMissing)}>{`Add a pick for ${whoLabel(firstMissing.who)}`}</button>
+            <span className="muted small">{`${roster.length - have} still missing`}</span></div>) : null}
         {err ? <p className="rules rules--warn">{err}</p> : null}
         {!rows ? <p className="muted">Loading picks…</p> : (
             <ul className="cpick">
@@ -152,7 +170,8 @@ export default function CommishPicks({ store }) {
                         aria-label={`${p.label ? 'Change' : 'Add'} pick for ${p.who}`}>{p.label ? 'Change' : 'Add'}</button>) : null}
                   </div>
                   {form && form.who === p.who ? (
-                    <PickForm form={form} games={games} busy={busy} onChange={setForm} onSave={save} onCancel={() => setForm(null)} />) : null}
+                    <PickForm form={form} games={games} busy={busy} onChange={setForm} onSave={save} onCancel={() => setForm(null)}
+                      nextName={(() => { const n = nextMissing(p.who, rows || []); return n ? whoLabel(n.who) : ''; })()} />) : null}
                 </li>
               ))}
             </ul>
