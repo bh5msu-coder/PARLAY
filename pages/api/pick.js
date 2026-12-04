@@ -176,7 +176,7 @@ export default async function handler(req, res) {
     const [stored, { cfg, aliases }] = await Promise.all([loadWeekRow(wk), loadSettings()]);
     if (stored && frozenWeek(stored.data)) {
       const error = commish
-        ? `Week ${wk}'s ticket is ${stored.data.locked ? 'locked' : 'placed'}, so its picks are final. Fix the leg in Week ticket above instead.`
+        ? `Week ${wk}'s ticket is ${stored.data.locked ? 'locked' : 'placed'}, so its picks are final. Change the leg on the Ticket tab instead.`
         : frozenMessage(wk, stored.data);
       json(res, 409, { error, placed: true });
       return;

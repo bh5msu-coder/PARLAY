@@ -1,10 +1,10 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useLeague } from './LeagueProvider';
 import { Page } from './Topbar';
 import { ident } from '../lib/ident.mjs';
 import { uniq } from '../lib/format.mjs';
-import { blankLeg, newWeek, nextUnusedWeek, STAT_OPTS } from '../lib/pick-form.mjs';
+import { blankLeg, newWeek, nextUnusedWeek, openPickWeek, STAT_OPTS } from '../lib/pick-form.mjs';
 import { SEASON, toast } from '../lib/clients.mjs';
 import { matchSlip, parseSlip, slipEvidence } from '../lib/import/slip.mjs';
 import { whoLabel } from '../lib/ident.mjs';
@@ -226,8 +226,12 @@ function WeekEditor({ store }) {
     }
     return ticket;
   };
+  // Open on the current week (the one taking picks), not the last saved one. If it has no ticket yet,
+  // start a new one for it.
+  const current = openPickWeek(state.weeks, state.nfl);
   if (!state.admin.editing) {
-    state.admin.editing = state.weeks.length ? clone(state.weeks[state.weeks.length - 1]) : fillAutoPayer(newWeek(defaultNew));
+    const saved = state.weeks.find((w) => w.week === current);
+    state.admin.editing = saved ? clone(saved) : fillAutoPayer(newWeek(current));
     // restore overrides into legs for editing
     const w = state.admin.editing;
     for (const l of w.legs || []) if (w.overrides && w.overrides[l.id] && !l.override) l.override = w.overrides[l.id];
@@ -236,7 +240,7 @@ function WeekEditor({ store }) {
   const formKey = String(wk.week) + ':' + (wk.__rev || 0);
   const isSaved = !!state.weeks.find((w) => w.week === wk.week);
   const pickWeek = (v) => {
-    const next = v === 'new' ? fillAutoPayer(newWeek(defaultNew)) : clone(state.weeks.find((w) => w.week === Number(v)));
+    const next = v === 'new' ? fillAutoPayer(newWeek(state.weeks.some((w) => w.week === current) ? defaultNew : current)) : clone(state.weeks.find((w) => w.week === Number(v)));
     for (const l of next.legs || []) if (next.overrides && next.overrides[l.id] && !l.override) l.override = next.overrides[l.id];
     state.admin.editing = next;
     store.emit();
@@ -295,12 +299,6 @@ function WeekEditor({ store }) {
       state.admin.editing = null; await store.loadData(); store.emit();
     } catch (e) { toast(e.message); }
   };
-  const lockAdmin = () => {
-    state.admin.pass = '';
-    try { sessionStorage.removeItem('hp_pass'); } catch (e) { /* ignore */ }
-    state.admin.editing = null;
-    store.emit();
-  };
   const useEspnPayer = () => {
     wk.payer = lp.who;
     wk.payerNote = store.weekPayerNote({ week: wk.week, payer: '', payerNote: '' });
@@ -311,14 +309,13 @@ function WeekEditor({ store }) {
   return (
     <>
     <section className="card">
-      <div className="card__head"><h2>Week ticket</h2><button className="btn btn--ghost btn--sm" type="button" onClick={lockAdmin}>Lock admin</button></div>
-      <p className="muted" style={{ margin: '0 16px 8px' }}>Weeks are saved to the league database. Pick a week to edit it, or add a new one.</p>
+      <div className="card__head"><h2>Week ticket</h2><span className="sub">Stake, odds, payer and every leg. Save week when done.</span></div>
       <div className="card__body form" key={formKey}>
         <div className="row">
           <div className="field"><label>Week</label>
             <select value={isSaved ? String(wk.week) : 'new'} onChange={(e) => pickWeek(e.target.value)}>
-              {state.weeks.map((w) => <option key={w.week} value={String(w.week)}>{'Week ' + w.week}</option>)}
-              <option value="new">+ New week</option>
+              {state.weeks.slice().sort((a, b) => b.week - a.week).map((w) => <option key={w.week} value={String(w.week)}>{'Week ' + w.week + (w.week === current ? ' (current)' : '')}</option>)}
+              <option value="new">{isSaved ? '+ New week' : `Week ${wk.week} (new)`}</option>
             </select>
           </div>
           <div className="field"><label>Week number</label><Bound obj={wk} k="week" num /></div>
@@ -475,18 +472,50 @@ function SlipImport({ store, wk }) {
   );
 }
 
+const SECTIONS = [
+  { id: 'picks', label: 'Picks', hint: 'Add or change anyone’s pick' },
+  { id: 'ticket', label: 'Ticket', hint: 'Legs, odds, slip and grades' },
+  { id: 'league', label: 'League', hint: 'Nicknames, recap, settings' },
+];
+
+/** Three sections instead of one long page: Picks (most used), Ticket, League. The choice is kept
+ *  for the visit so a save that reloads the page lands back where the commissioner was. */
+function useSection() {
+  const read = () => { try { return sessionStorage.getItem('hp_commish_tab') || 'picks'; } catch (e) { return 'picks'; } };
+  const [tab, setTab] = useState(read);
+  const choose = (id) => { setTab(id); try { sessionStorage.setItem('hp_commish_tab', id); } catch (e) { /* ignore */ } };
+  return [SECTIONS.some((x) => x.id === tab) ? tab : 'picks', choose];
+}
+
 export default function CommissionerView() {
   const store = useLeague();
   const { state } = store;
+  const [tab, choose] = useSection();
+  const lockAdmin = () => {
+    state.admin.pass = '';
+    try { sessionStorage.removeItem('hp_pass'); } catch (e) { /* ignore */ }
+    state.admin.editing = null;
+    store.emit();
+  };
+  const current = SECTIONS.find((x) => x.id === tab);
   return (
-    <Page title="Commissioner" sub="Enter the week’s ticket, fix anyone’s pick, lock a settled week.">
+    <Page title="Commissioner" sub="Fix anyone’s pick, enter the ticket, lock a settled week.">
       {!state.admin.pass ? <Unlock store={store} /> : (
         <>
-          <WeekEditor store={store} />
-          <CommishPicks store={store} />
-          <NicknameEditor store={store} />
-          <ClaudeRecap store={store} />
-          <LeagueSettings store={store} />
+          <div className="commish__bar">
+            <div className="tabs" role="tablist" aria-label="Commissioner sections">
+              {SECTIONS.map((x) => (
+                <button key={x.id} type="button" className="tab" role="tab" id={'ctab-' + x.id} aria-controls={'cpanel-' + x.id}
+                  aria-selected={tab === x.id} onClick={() => choose(x.id)}>{x.label}</button>))}
+            </div>
+            <button className="btn btn--ghost btn--sm" type="button" onClick={lockAdmin}>Lock admin</button>
+          </div>
+          <p className="muted small commish__hint">{current.hint}</p>
+          <div role="tabpanel" id={'cpanel-' + tab} aria-labelledby={'ctab-' + tab} className="commish__panel">
+            {tab === 'picks' ? <CommishPicks store={store} onTicket={() => choose('ticket')} /> : null}
+            {tab === 'ticket' ? <WeekEditor store={store} /> : null}
+            {tab === 'league' ? <><NicknameEditor store={store} /><ClaudeRecap store={store} /><LeagueSettings store={store} /></> : null}
+          </div>
         </>)}
     </Page>
   );

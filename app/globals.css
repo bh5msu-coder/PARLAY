@@ -82,6 +82,10 @@ h2{margin:0;font:600 24px/28px var(--font-display)}
 .tab{font:600 14px/20px var(--font-sans);padding:8px 16px;border:0;border-radius:var(--radius-pill);background:transparent;color:var(--ink-muted);cursor:pointer;white-space:nowrap;min-height:44px}
 .tab:hover{color:var(--ink)}
 .tab[aria-selected="true"],.tab[aria-pressed="true"]{background:var(--brand);color:var(--on-brand)}
+/* Commissioner: section tabs with Lock admin on the same row; the hint says what the section holds. */
+.commish__bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
+.commish__hint{margin:-4px 0 0}
+.commish__panel{display:flex;flex-direction:column;gap:16px}
 
 .card{background:var(--surface-100);border:1px solid var(--line);border-radius:var(--radius-md)}
 .card__head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line)}

@@ -61,11 +61,11 @@ test('commissioner save: adds a pick for a manager with none', async () => {
   assert.equal(pick.body.leg.source.replaced, undefined);
 });
 
-test('commissioner save: a placed week is refused and points to Week ticket', async () => {
+test('commissioner save: a placed week is refused and points to the Ticket tab', async () => {
   const week = [{ season: 2026, week: 13, state: 'placed', updated_at: '2026-12-01T00:00:00Z' }];
   const { res, pick } = await post({ week: 13, who: 'Brad Holm', leg: NEW_LEG, commish: true, pass: 'right' }, { week });
   assert.equal(res.statusCode, 409);
-  assert.match(res.body.error, /placed.*Week ticket/);
+  assert.match(res.body.error, /placed.*Ticket tab/);
   assert.equal(pick, undefined, 'no pick written');
 });
 
