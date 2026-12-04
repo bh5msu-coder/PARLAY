@@ -23,7 +23,36 @@ Live weekly parlay tracker for Our Holm League.
 
 **Health check.** `GET /api/health` returns which of the variables above are set, as booleans only, never their values. It also returns the deployed commit and a list of problems. `"ok": true` means ESPN is configured.
 
-**Supabase.** `supabase/picks.sql` documents the picks and weeks tables, the commissioner passphrase table, the policies and all four `holm_parlay_*` functions. It was exported from the live database on 2026-10-31 and matches it, apart from the `p_week <= 0` guard that was added to live the same day.
+**Supabase.** `supabase/picks.sql` documents (as of 2026-10-31; see `supabase/migrations/` 004–011 for what changed since) the picks and weeks tables, the commissioner passphrase table, the policies and all four `holm_parlay_*` functions. It was exported from the live database on 2026-10-31 and matches it, apart from the `p_week <= 0` guard that was added to live the same day.
+
+## Phone app and alerts
+
+The site is an installable home-screen app. The phone has four tabs: **This Week** (your pick, the ticket, the live sweat tracker), **Standings**, **Stats** (awards, Elo, history, fun tables), and **More** (league, chat, money, the full pick form, commissioner, theme, install, alerts). The old URLs (`/pick`, `/league`, `/bets`, `/chat`, `/commissioner`) still open.
+
+**Install.** On Android, Chrome offers Install. On iPhone, open the site in Safari, tap Share, then Add to Home Screen, and open the new icon. Alerts on iPhone only work from that icon, and only on iOS 16.4 or newer. The More tab has the same steps.
+
+**Offline.** The service worker (`public/sw.js`) keeps the last successful `/api/weeks`, `/api/pick`, lore, and history responses. The page also saves that payload in this phone's storage, so a refresh with no signal still shows the last weeks.
+
+**Push.** Alerts are Web Push: a leg hits, the ticket busts, the ticket cashes, and a Thursday-afternoon reminder when picks are still out. Turning them on (More → Alerts) stores the browser subscription. The endpoint has to be a real browser push service (Apple, Google, Mozilla, or Windows). The server will not call any other address. Nothing sends until the migration below has been run and the env vars are set. The reminder uses the week picks are open for, including a week that does not have a ticket row yet. Two phones sweeping at once share one send: the cursor has a `version`, and only the request that still owns that version sends.
+
+1. In the Supabase SQL editor, run `supabase/migrations/012_web_push.sql`. It creates `holm_push_subscriptions` and `holm_push_state`. It does not touch `holm_parlay_weeks`.
+2. Generate a key pair: `npx web-push generate-vapid-keys`.
+3. Set these on the Vercel project for **Preview** (so a preview deploy can be tested) and, when you are ready, Production. Do not commit the values.
+
+| Variable | Required for alerts | What it is |
+|---|---|---|
+| `VAPID_PUBLIC_KEY` | yes | Public key. The app reads it from `GET /api/push`. Safe to expose. |
+| `VAPID_PRIVATE_KEY` | yes | Private key. Server only. |
+| `VAPID_SUBJECT` | yes | A `mailto:` address, required by the Web Push spec. |
+| `SUPABASE_SERVICE_ROLE_KEY` | yes | Already used by `/api/pick`. The server uses it to store subscriptions and the alert cursor. |
+| `CRON_SECRET` | yes, for sending | Vercel Cron sends `Authorization: Bearer …`. Sweeps refuse to run without it. The open app cannot start one. `/api/health` reports whether it is set, never the value. |
+
+4. Redeploy after the variables are saved. Open More → Alerts on the installed app and turn them on.
+5. `GET /api/health` includes a `push` object of booleans only. `ready` on `GET /api/push` is true when the four required values are set.
+
+**When alerts fire.** Only a request that carries `Authorization: Bearer $CRON_SECRET` can run a sweep (`GET /api/push?job=grade` or `?job=missing`). A plain link or another website cannot. The server grades, compares the result to `holm_push_state`, and sends only if it still holds the version it read. The first look at a week is a baseline, so turning alerts on mid-season does not replay old hits. Turning alerts off requires that phone’s auth key, not just the endpoint. Registering again on an endpoint that is already saved also requires that key, so knowing the URL cannot replace it. New phones stop being accepted after 40 subscriptions. A Vercel cron hits `GET /api/push?job=missing` Thursdays at 21:00 UTC (4pm ET in November) for the "picks still out" reminder. That schedule is once a week so it fits a daily cron limit. Live leg alerts need a tighter cron, which Vercel allows on Pro: add `{ "path": "/api/push?job=grade", "schedule": "*/5 * * * *" }` to `vercel.json`. Cron runs on production, not on preview.
+
+**Stack.** This stays the existing Next.js App Router app in JavaScript, with the CSS already in `app/globals.css`. A TypeScript or Tailwind rewrite would touch every page for no change in the data path. Live scores keep the existing grade timer (about 45 seconds while a game is on) and that same timer reloads picks. Supabase Realtime was not added: it needs a publication change on the production picks table, and the timer already covers the board.
 
 **Local dev.**
 1. Run `npm install`.
@@ -37,7 +66,7 @@ The site is a Next.js App Router app written in JavaScript, with no TypeScript a
 
 | Path | What it holds |
 |---|---|
-| `app/<page>/page.js` | One route per tab: `/week`, `/pick`, `/standings`, `/league`, `/bets`, `/chat`, `/commissioner`. `/` redirects to `/league` and maps old `#hash` links (`#history` → `/bets`, `#admin` → `/commissioner`). |
+| `app/<page>/page.js` | Phone tabs: `/week` (home), `/standings`, `/stats`, `/more`. Older pages stay: `/pick`, `/league`, `/bets`, `/chat`, `/commissioner`. `/` opens This Week and still maps old `#hash` links (`#history` → `/bets`, `#admin` → `/commissioner`). |
 | `components/*View.js` | The client component for each page. `LeagueProvider` and `Topbar` are shared by every page. |
 | `lib/*.mjs` | Pure logic shared by the pages, the API routes and the tests: grading, standings, Elo, history stats, the NFL clock, the pick form and the league store. |
 | `pages/api/*.js` | Serverless API routes: `espn`, `pick` and `health`. |
@@ -76,6 +105,11 @@ Standings reads the **weekly record** (the Supabase weeks plus live grades). Bet
 - Every payout that was not actually paid is labeled **hypothetical**.
 - "Won share" shows "not decided" until the commissioner sets the `payoutSplit` rule. The site does not assume an even split.
 - The **Data discrepancies** card, on both Standings and Bets, lists the output of `lib/reconcile.mjs`.
+
+## Typed bets and props
+
+- **Typed bets.** Sarge and the "Type your bet" box on the line board share one reader (`hostReply` in `lib/host.mjs`). No AI model is called. A bet with no number ("Bills spread", "NO at CIN over") takes the current DraftKings line and price from the board; a typed number is kept and the read-back names the current line. Games that have kicked off are refused. Nothing saves until the manager taps Save pick.
+- **Player props.** `GET /api/espn?path=props&event=&away=&home=` returns DraftKings prop lines from ESPN's public odds feed, named from the two team rosters (`lib/prop-lines.mjs`). ESPN lists the line but not the price, so prop prices stay blank unless the manager types one. Only stats the box-score grader settles are offered: passing, rushing and receiving yards, receptions, passing TDs, interceptions, anytime and first TD. Tackles, longest plays, milestones and quarter props are refused.
 
 ## League features
 
@@ -119,10 +153,10 @@ These are built only from recorded results, with no new rules:
 - **Tables:** migration 007 lets `holm_tickets` and `holm_legs` hold a whole week. Writes are limited to the server key and the passphrase functions, and every change is logged in `holm_week_audit`.
 - **Mapping:** `lib/week-rows.mjs` maps a week to rows and back. A test round-trips every week in `data/bets.json`.
 - **Backfill:** `scripts/backfill-weeks.mjs` copied the weeks in once, and all 79 legs and 7 tickets were checked against the source. **Don't re-run it.** It would overwrite the record with the archive, so it now refuses unless you pass `--overwrite-db`.
-- **Writes:** migration 008. Each auto-commit at 11 picks (`holm_week_put_auto`, server key) and each commissioner Save, Lock or Delete (`holm_week_put_commish` / `holm_week_delete_commish`, passphrase) writes the week here. Since migration 009, `holm_parlay_weeks` refuses writes for weeks above 0. It keeps league settings (week 0) and the old Week 7 and Week 9 rows.
-- **Reads:** every page reads its weeks from `GET /api/weeks` (`DEFAULT_WEEKS_SOURCE = 'db'` in `lib/league-store.mjs`). The Week page share image does too, rebuilt every 5 minutes.
-- **Fallback:** if the database read fails, pages use `data/bets.json` + `holm_parlay_weeks` and the Commissioner page says so. That fallback is frozen at Nov 7, so a week saved since then shows its Nov 7 state there.
-- **Checking and rolling back:** Commissioner → **Weeks database** compares the two sources and can switch one phone back to the old ones. To roll everyone back, set `DEFAULT_WEEKS_SOURCE` to `'site'`.
+- **Writes:** migration 008. Each auto-commit at 11 picks (`holm_week_put_auto`, server key) and each commissioner Save, Lock or Delete (`holm_week_put_commish` / `holm_week_delete_commish`, passphrase) writes the week here.
+- **Settings:** league settings (name, chat link, roster, abstain list, nicknames) live in `holm_settings` (migration 010), saved with `holm_settings_save` (passphrase).
+- **Old table:** `holm_parlay_weeks` is a read-only archive (migrations 009 and 011). The functions that wrote it are gone.
+- **Reads:** every page reads its weeks from `GET /api/weeks` (`lib/league-store.mjs`). There is no second copy to fall back to: if the first read fails the page says the data didn't load; if a later refresh fails, the weeks already on screen stay and the Week page says the refresh failed. The Week page share image reads the database too, rebuilt every 5 minutes.
 
 **Discrepancies.** `lib/reconcile.mjs` lists every place the two sources disagree (stakes, payers, results, picks). It reports the differences without fixing them. Today the list starts with the stakes: Standings shows **$40** (data/bets.json, Weeks 5–8, including open Week 8) and Bets shows **$60** (parlay-history.json, graded Weeks 2 and 4–7, with Week 4 at $20).
 
@@ -156,7 +190,7 @@ These were decided by the league (commissioner answers, 2026-10-31) and recorded
 | `splitStake` | Yes, a stake can be split between payers. |
 | `rollover` | A stake that is not placed rolls over to the next week. |
 | `pickDeadline` | No hard deadline. Push to have picks in by Thursday. |
-| `editsAndLocks` | A pick can be changed until its game kicks off; then it is locked. |
+| `editsAndLocks` | A pick can be changed until the ticket is placed. A pick saved after its game kicks off still saves, with a warning. |
 | `pushHandling` | The House decides. |
 | `voidHandling` | The House decides, including postponed games (TBD by the House). |
 | `missingPicks` | Go with what is in: the ticket is placed with the picks submitted. |
@@ -168,7 +202,7 @@ These were decided by the league (commissioner answers, 2026-10-31) and recorded
 | `importConflict` | The pick that is on the placed sportsbook ticket wins. Until a slip settles it, conflicting imports are flagged, not overwritten. |
 
 **Rules the site enforces:**
-- **Pick lock** (`lib/pick-lock.mjs`). `/api/pick` refuses to save or change a pick once its game has kicked off, or once the manager's saved pick's game has. The Pick tab also greys out games that have started. If ESPN can't be reached, the check is skipped and the response says so.
+- **Kickoff warning** (`lib/pick-lock.mjs`). The league bets together, so what matters is getting the ticket to the book in time, not when a pick reached the sheet. `/api/pick` never refuses a pick for kickoff: a save after the game started (ESPN shows it live, or its scheduled kickoff has passed) goes through with a warning that the book may not take that leg pre-game. A placed, settled or locked week is still frozen. If ESPN can't be reached, the check is skipped and the response says so.
 - **Going with what's in.** The Pick tab shows the slip so far before all 11 picks are in. Auto-save still waits for 11.
 - **Import conflicts.** These are flagged and never overwritten. The pick on the placed slip decides.
 - **Payouts.** Winnings are settled in person, so the site shows no per-person share.
@@ -183,7 +217,7 @@ These were decided by the league (commissioner answers, 2026-10-31) and recorded
 
 Since 2026-11-07, weeks live in Supabase: one `holm_tickets` row and its `holm_legs` per week. They are added and graded from the Commissioner page (Save, Lock, slip import) and by the 11-pick auto-commit, and every change is logged in `holm_week_audit`. Set a week's results to `unknown` when the slate is not graded yet. Do not invent a result. Do not copy grades from `parlay-history.json` into a week.
 
-`data/bets.json` is the archive the weeks were copied from. **Editing it no longer changes the site.** Pages fall back to it, plus `holm_parlay_weeks`, only when the database can't be read.
+`data/bets.json` is the archive the weeks were copied from. **Editing it does not change the site**, and no page reads it.
 
 ## Parlay history (`parlay-history.json`)
 
@@ -226,7 +260,9 @@ runs only from Actions → nicknames → Run workflow and skips anyone with a co
 `data/nicknames.json`; `scripts/check-nicknames.mjs` enforces the rules (real manager ids, 3–28 characters, family-friendly,
 no clash with anyone else's name or alias); tests and the build run; then the job opens a `nicknames/<date>` PR. Nothing
 ships until it is merged. The nickname shows on the League page Owner card and joins the roster lookup; the short handle
-(`nick`) the tables use never changes. Needs the repo secret `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN`.
+(`nick`) the tables use never changes. Runs on Claude Fable 5.2 (`--model claude-fable-5-2`). Needs the repo secret `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN`.
+
+The Commissioner page's **Claude recap** (`pages/api/recap.js`) also runs on Claude Fable 5.2. It gets the week's results plus a profile for every manager (`lib/recap-context.mjs`: league history, titles, last-place finishes, team names, current and past nicknames, commissioner locks) and returns the recap and nickname ideas as JSON. Locked managers and repeated nicknames are dropped, and nothing saves until the commissioner ticks it. If Claude declines, the API retries on a fallback model; if that declines too, the page keeps the template recap.
 
 ## "Ticket's full" push
 

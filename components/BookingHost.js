@@ -1,12 +1,15 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useLeague, useReady } from './LeagueProvider';
 import { ident } from '../lib/ident.mjs';
 import { weeklyLegs } from '../lib/stats.mjs';
 import { toast } from '../lib/clients.mjs';
-import { HOST_NAME, hostBriefing, hostFacts, hostIntro, hostReply, markSeen, shouldAutoOpen } from '../lib/host.mjs';
+import { legToForm, placedTicketPicks } from '../lib/pick-form.mjs';
+import { savedPickText, waShareHref } from '../lib/pick-share.mjs';
+import { HOST_NAME, findGame, findGameByTeam, gameFor, hostBriefing, hostFacts, hostIntro, hostReply, markSeen, shouldAutoOpen } from '../lib/host.mjs';
+import { statFromText } from '../lib/prop-lines.mjs';
 
 /** Quick asks. Each one is answered from the store with lib/host.mjs; nothing here calls a model. */
 const CHIPS = [
@@ -14,7 +17,7 @@ const CHIPS = [
   ['Do I owe?', 'do I owe the stake'],
   ['My streaks', 'my streak and win rate'],
   ['Who do I play?', 'who do I play this week'],
-  ['Thursday pick', 'when is my pick due'],
+  ['Pick due?', 'when is my pick due'],
 ];
 
 function Chip({ cls }) {
@@ -57,26 +60,37 @@ function briefingFrom(store) {
   });
 }
 
-function Bubble({ from, lines, bet }) {
-  const copy = async () => { try { await navigator.clipboard.writeText(bet); toast('Bet copied. Enter it on the Pick tab'); } catch (e) { toast('Copy failed'); } };
+/** One message. A bet Sarge read back carries Save pick (when it can be saved) and Edit; a saved pick carries
+ *  Post to WhatsApp, which opens WhatsApp with the text filled in for the manager to send. */
+function Bubble({ from, lines, bet, canSave, busy, done, share, onSave, onEdit }) {
+  const copy = async (text, note) => { try { await navigator.clipboard.writeText(text); toast(note); } catch (e) { toast('Copy failed'); } };
   return (
     <div className={'host__msg host__msg--' + from}>
       {lines.map((l, i) => <p key={i}>{l}</p>)}
       {bet ? (
         <>
           <pre className="host__bet">{bet}</pre>
-          <div className="host__betacts">
-            <button type="button" className="btn btn--secondary btn--sm" onClick={copy}>Copy</button>
-            <Link className="btn btn--primary btn--sm" href="/pick">Open Pick</Link>
-          </div>
+          {done ? null : (
+            <div className="host__betacts">
+              {canSave ? <button type="button" className="btn btn--cta" disabled={busy} onClick={onSave}>{busy ? 'Saving…' : 'Save pick'}</button> : null}
+              <button type="button" className="btn btn--secondary" onClick={onEdit}>Edit on Pick tab</button>
+            </div>
+          )}
         </>
+      ) : null}
+      {share ? (
+        <div className="host__betacts">
+          <a className="btn btn--primary" href={waShareHref(share)} target="_blank" rel="noopener">Post to WhatsApp</a>
+          <button type="button" className="btn btn--secondary" onClick={() => copy(share, 'Pick copied. Paste it in the Holm chat')}>Copy</button>
+        </div>
       ) : null}
     </div>
   );
 }
 
-/** The Casino Sports Book Host: introduces itself once per NFL week, then waits behind its chip button.
- *  Read-only. It never saves or submits a pick (the pick endpoint has no auth yet) and never places a wager. */
+/** Sarge, the sports book host: introduces itself once per NFL week, then waits behind its chip button.
+ *  Type a bet and Sarge reads it back; the pick is saved only when the manager taps Save pick (the same
+ *  store.savePick the Pick page uses). It never places a wager. */
 export default function BookingHost() {
   const store = useLeague();
   const ready = useReady();
@@ -84,6 +98,9 @@ export default function BookingHost() {
   const [open, setOpen] = useState(false);
   const [thread, setThread] = useState([]);
   const [input, setInput] = useState('');
+  const [busy, setBusy] = useState(-1);
+  const [thinking, setThinking] = useState(false);
+  const router = useRouter();
   const endRef = useRef(null);
   const inputRef = useRef(null);
   const active = ready ? (store.state.pick.week || (store.state.nfl && store.state.nfl.active)) : null;
@@ -91,7 +108,10 @@ export default function BookingHost() {
   useEffect(() => {
     if (!active) return;
     try {
-      if (shouldAutoOpen(localStorage, active)) { setOpen(true); markSeen(localStorage, active); }
+      // Phones and tablets keep the launcher only: there the panel floats over the page (it covered the week's main
+      // action and stacked on the install banner). From 1280px it docks as a rail beside the page, so it can open.
+      const phone = window.matchMedia && window.matchMedia('(max-width: 1279px)').matches;
+      if (!phone && shouldAutoOpen(localStorage, active)) { setOpen(true); markSeen(localStorage, active); }
     } catch (e) { /* storage blocked: stay closed */ }
   }, [active]);
 
@@ -110,11 +130,30 @@ export default function BookingHost() {
   if (pathname === '/' || !ready) return null;
 
   const b = briefingFrom(store);
-  const ask = (text) => {
+  const roster = ident.parlayRoster();
+  const placed = active ? placedTicketPicks(store.weekRecord(active)).length > 0 : false;
+  const canPick = !!b.you && roster.includes(b.you) && !placed;
+  /** DraftKings prop lines for the games a typed prop could mean: the game it names, else every game not yet
+   *  started (so "Burrow over 0.5 INT" works without the teams). Read only when the text names a prop stat. */
+  const loadBooks = async (q, games) => {
+    if (!statFromText(q) || !store.espn || !store.espn.props) return [];
+    const named = findGame(q);
+    const pair = named ? named.game : findGameByTeam(q, games);
+    const one = pair ? gameFor(games, pair) : null;
+    const list = one ? [one] : games.filter((g) => g && g.pre && g.id);
+    const books = await Promise.all(list.map((g) => store.espn.props(g).then((d) => ({ game: g, props: (d && d.props) || [] })).catch(() => ({ game: g, props: [] }))));
+    return books.filter((x) => x.props.length);
+  };
+  const ask = async (text) => {
     const q = String(text || '').trim();
-    if (!q) return;
-    const r = hostReply(q, b, { roster: store.state.config.roster });
+    if (!q || thinking) return;
+    const games = store.state.pick.games || [];
     setInput('');
+    setThinking(true);
+    let books = [];
+    try { books = await loadBooks(q, games); } catch (e) { books = []; }
+    setThinking(false);
+    const r = hostReply(q, b, { roster, games, books });
     // The model is only asked when the built-in answers can't route the question.
     if (r.intent === 'unknown' && store.askHost) {
       const id = Date.now() + Math.random();
@@ -124,7 +163,29 @@ export default function BookingHost() {
       });
       return;
     }
-    setThread((t) => t.concat([{ from: 'you', lines: [q] }, { from: 'host', lines: r.lines, bet: r.bet }]).slice(-20));
+    const lines = r.leg && r.ok && placed ? [`Week ${active} is already placed, so I can't take a new pick for it.`] : r.lines;
+    setThread((t) => t.concat([{ from: 'you', lines: [q] }, { from: 'host', lines, bet: r.bet, leg: r.leg, canSave: !!(r.ok && r.leg && canPick) }]).slice(-20));
+  };
+  const say = (lines, extra) => setThread((t) => t.concat([Object.assign({ from: 'host', lines }, extra || {})]).slice(-20));
+  const closeBet = (m) => setThread((t) => t.map((x) => (x === m ? Object.assign({}, x, { done: true }) : x)));
+  const save = async (m, i) => {
+    setBusy(i);
+    const r = await store.savePick({ week: active, who: b.you, leg: m.leg, source: 'web' });
+    setBusy(-1);
+    if (r.ok) {
+      closeBet(m);
+      say([`Saved to the board: ${m.leg.label}. ${r.data.warning ? r.data.warning + ' ' : ''}Post it to the chat so the room sees it.`], { share: savedPickText(active, { who: b.you, leg: m.leg }) });
+    } else if (store.state.pick.pending) {
+      closeBet(m);
+      say(['No connection to the board. I kept the pick on this phone. Open the Pick tab when you are back online and it sends from there.']);
+    } else say([(r.data && r.data.error) || 'That did not save. Try it on the Pick tab.']);
+  };
+  const edit = (m) => {
+    Object.assign(store.state.pick.form, legToForm(m.leg, b.you));
+    store.state.pick.manualOpen = true;
+    store.emit();
+    setOpen(false);
+    router.push('/pick');
   };
   const submit = (e) => { e.preventDefault(); ask(input); };
 
@@ -133,14 +194,14 @@ export default function BookingHost() {
       <button type="button" className={'host__launch' + (open ? ' host__launch--open' : '')} aria-expanded={open} aria-controls="host-panel"
         onClick={() => setOpen((o) => !o)} title={HOST_NAME}>
         <Chip cls="host__chip" />
-        <span className="host__launchtxt">Host</span>
+        <span className="host__launchtxt">{HOST_NAME}</span>
       </button>
       {open ? (
         <section id="host-panel" className="host card" role="dialog" aria-label={HOST_NAME}>
           <header className="host__head">
             <Chip cls="host__chip" />
             <div className="host__title">
-              <span className="eyebrow">Your co-pilot</span>
+              <span className="eyebrow">Sports book host</span>
               <h2>{HOST_NAME}</h2>
             </div>
             <button type="button" className="iconbtn host__close" aria-label="Close the host" onClick={() => setOpen(false)}>
@@ -159,22 +220,24 @@ export default function BookingHost() {
                 <span className="host__fine">Saved on this phone only.</span>
               </label>
             ) : null}
-            {thread.map((m, i) => <Bubble key={i} {...m} />)}
+            {thread.map((m, i) => <Bubble key={i} {...m} busy={busy === i} onSave={() => save(m, i)} onEdit={() => edit(m)} />)}
+            {thinking ? <p className="host__fine" role="status">Checking DraftKings lines…</p> : null}
             <div ref={endRef} />
           </div>
           {b.you ? (
             <div className="host__chips">
+              {canPick ? <button type="button" className="btn btn--cta btn--sm" onClick={() => { say(['Type your bet below, like "Bills -3.5", "Bills spread", "NO at CIN over", "Chiefs ML" or "Burrow over 0.5 INT". Leave the number off and I use the current DraftKings line. I\u2019ll read it back before anything is saved.']); if (inputRef.current) inputRef.current.focus(); }}>Make my pick</button> : null}
               {CHIPS.map(([label, q]) => <button key={label} type="button" className="btn btn--secondary btn--sm" onClick={() => ask(q)}>{label}</button>)}
-              <button type="button" className="btn btn--secondary btn--sm" onClick={() => { setInput('BUF at MIA Bills -3.5 -110'); if (inputRef.current) inputRef.current.focus(); }}>Type my bet back</button>
+
             </div>
           ) : null}
           <form className="host__form" onSubmit={submit}>
             <label className="sr-only" htmlFor="host-input">Ask the host</label>
             <input id="host-input" ref={inputRef} value={input} onChange={(e) => setInput(e.target.value)} maxLength={200}
-              placeholder="Ask, or type a bet: BUF at MIA Bills -3.5" autoComplete="off" />
-            <button type="submit" className="btn btn--primary btn--sm">Ask</button>
+              placeholder="Type a bet (Bills spread, Burrow over 0.5 INT) or ask" autoComplete="off" />
+            <button type="submit" className="btn btn--primary btn--sm" disabled={thinking}>Send</button>
           </form>
-          <p className="host__fine host__foot">I can&apos;t place wagers or save picks. You enter picks on the Pick tab; a person places the ticket.</p>
+          <p className="host__fine host__foot">A pick is saved only when you tap Save pick. I never place a wager; a person places the ticket.</p>
         </section>
       ) : null}
     </>

@@ -1,3 +1,6 @@
+import { slimRoster } from '../../lib/props.mjs';
+import { rosterIndex, slimPropBets } from '../../lib/prop-lines.mjs';
+
 const FFL_SEASON = '2026';
 
 function allowBrowser(res) {
@@ -112,6 +115,46 @@ export function slimFfl(data, scoringPeriodId) {
   return { scoringPeriodId: sp, last, standings, matchups };
 }
 
+const PROP_PAGE_MAX = 4;
+
+/** DraftKings player prop lines for one game (ESPN's public odds feed, provider 100), named from the two
+ *  team rosters. No cookies: this is the public feed. Lines only; ESPN does not list prop prices. */
+async function propLines(req, res, headers) {
+  const q = req.query || {};
+  const event = typeof q.event === 'string' ? q.event : '';
+  const away = typeof q.away === 'string' ? q.away : '';
+  const home = typeof q.home === 'string' ? q.home : '';
+  if (!/^[0-9]{6,12}$/.test(event) || !/^[0-9]{1,2}$/.test(away) || !/^[0-9]{1,2}$/.test(home)) {
+    res.status(400).json({ error: 'Need numeric event, away and home ids' });
+    return;
+  }
+  const getJson = async (url) => {
+    const r = await fetch(url, { headers });
+    if (!r.ok) return null;
+    try { return await r.json(); } catch (e) { return null; }
+  };
+  try {
+    const base = `https://sports.core.api.espn.com/v2/sports/football/leagues/nfl/events/${event}/competitions/${event}/odds/100/propBets?limit=1000`;
+    const roster = (id) => getJson(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/${id}/roster`);
+    const [first, awayR, homeR] = await Promise.all([getJson(base + '&page=1'), roster(away), roster(home)]);
+    const items = ((first && first.items) || []).slice();
+    const pages = Math.min(Number(first && first.pageCount) || 1, PROP_PAGE_MAX);
+    for (let p = 2; p <= pages; p += 1) {
+      const more = await getJson(base + '&page=' + p);
+      items.push(...((more && more.items) || []));
+    }
+    const team = (d) => (d && d.team && d.team.abbreviation) || '';
+    const index = new Map([...rosterIndex(awayR, team(awayR)), ...rosterIndex(homeR, team(homeR))]);
+    const props = slimPropBets(items, index);
+    res.setHeader('Content-Type', 'application/json');
+    res.setHeader('Cache-Control', props.length ? 's-maxage=300, stale-while-revalidate=600' : 'no-store');
+    res.status(200).json({ book: 'DraftKings', props });
+  } catch (e) {
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(502).json({ error: 'ESPN prop lines failed', props: [] });
+  }
+}
+
 export default async function handler(req, res) {
   allowBrowser(res);
   if (req.method === 'OPTIONS') {
@@ -150,8 +193,20 @@ export default async function handler(req, res) {
     cache = 's-maxage=30, stale-while-revalidate=60';
     const cookie = espnCookies();
     if (cookie) headers.Cookie = cookie;
+  } else if (path === 'roster') {
+    // One NFL team's players, slimmed to the skill positions the prop buttons list. ESPN team ids are 1-34.
+    const team = typeof req.query.team === 'string' ? req.query.team : '';
+    if (!/^[0-9]{1,2}$/.test(team)) {
+      res.status(400).json({ error: 'Need a numeric team id' });
+      return;
+    }
+    url = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/' + team + '/roster';
+    cache = 's-maxage=3600, stale-while-revalidate=86400';
+  } else if (path === 'props') {
+    await propLines(req, res, headers);
+    return;
   } else {
-    res.status(400).json({ error: 'Need path=scoreboard|summary|ffl' });
+    res.status(400).json({ error: 'Need path=scoreboard|summary|ffl|roster|props' });
     return;
   }
 
@@ -182,6 +237,17 @@ export default async function handler(req, res) {
         return;
       }
       res.status(200).json(slimFfl(data, week));
+      return;
+    }
+    if (path === 'roster') {
+      let data;
+      try { data = JSON.parse(text); } catch (e) { data = null; }
+      if (!r.ok || !data) {
+        res.setHeader('Cache-Control', 'no-store');
+        res.status(502).json({ error: 'ESPN roster request failed', players: [] });
+        return;
+      }
+      res.status(200).json({ players: slimRoster(data) });
       return;
     }
     res.status(r.status).send(text);

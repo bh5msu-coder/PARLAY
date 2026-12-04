@@ -1,12 +1,17 @@
 import './globals.css';
 import { Barlow, Barlow_Condensed, IBM_Plex_Mono } from 'next/font/google';
 import { SpeedInsights } from '@vercel/speed-insights/next';
+import { Analytics } from '@vercel/analytics/next';
 import { LeagueProvider } from '../components/LeagueProvider';
 import BottomNav from '../components/BottomNav';
 import BookingHost from '../components/BookingHost';
+import PickCue from '../components/PickCue';
+import PwaClient from '../components/PwaClient';
+import { InstallBanner } from '../components/InstallPrompt';
 import rawLore from '../league-lore.json';
 import nicknames from '../data/nicknames.json';
 import { withNicknames } from '../lib/nicknames.mjs';
+import { THEME_COLORS, THEME_SCRIPT } from '../lib/theme.mjs';
 
 const lore = withNicknames(rawLore, nicknames);
 
@@ -16,7 +21,7 @@ export const metadata = {
   metadataBase: new URL(SITE),
   openGraph: { siteName: 'Our Holm League', type: 'website', title: 'Our Holm League', description: 'League history, the chat and the weekly parlay' },
   twitter: { card: 'summary_large_image' },
-  title: 'Our Holm League',
+  title: { default: 'Our Holm League', template: '%s · Holm Parlay' },
   description: 'Our Holm League: 16 seasons of league history, the chat, and the weekly parlay',
   manifest: '/manifest.webmanifest',
   icons: { icon: [{ url: '/favicon-48.png', sizes: '48x48', type: 'image/png' }, { url: '/icon-192.png', sizes: '192x192', type: 'image/png' }], shortcut: '/favicon.ico', apple: '/apple-touch-icon.png' },
@@ -28,29 +33,34 @@ export const viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#070d14',
+  // No-JS fallback; the theme script replaces these with the color of the chosen theme.
+  themeColor: [{ media: '(prefers-color-scheme: light)', color: THEME_COLORS.light }, { media: '(prefers-color-scheme: dark)', color: THEME_COLORS.dark }],
 };
 
 const sans = Barlow({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--f-sans', display: 'swap' });
 const display = Barlow_Condensed({ subsets: ['latin'], weight: ['600', '700'], variable: '--f-display', display: 'swap' });
 const mono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['500'], variable: '--f-mono', display: 'swap' });
 
-// Apply the saved theme before first paint so light mode does not flash dark.
-const THEME_SCRIPT = "try{document.documentElement.dataset.theme=localStorage.getItem('hp_theme')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}";
+// The saved theme (THEME_SCRIPT, lib/theme.mjs) is applied before first paint so light mode does not flash dark.
 
 export default function RootLayout({ children }) {
   return (
     <html lang="en" suppressHydrationWarning className={`${sans.variable} ${display.variable} ${mono.variable}`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <link rel="apple-touch-startup-image" href="/icon-512.png" />
       </head>
       <body>
         <LeagueProvider lore={lore}>
+          <PwaClient />
+          <PickCue />
           <div className="wrap">{children}</div>
+          <InstallBanner />
           <BottomNav />
           <BookingHost />
         </LeagueProvider>
         <SpeedInsights />
+        <Analytics />
       </body>
     </html>
   );

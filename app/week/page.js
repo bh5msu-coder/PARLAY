@@ -1,7 +1,7 @@
 import WeekView from '../../components/WeekView';
 
 export const metadata = {
-  title: 'This week’s parlay · Our Holm League',
+  title: 'This Week',
   openGraph: { title: 'This week’s parlay', description: 'Every leg, live during games' },
 };
 

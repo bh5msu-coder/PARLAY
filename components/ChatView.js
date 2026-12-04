@@ -45,7 +45,7 @@ export default function ChatView() {
     }
   });
 
-  if (!state.ready) return <Page title="Chat" />;
+  if (!state.ready) return <Page title="Chat" skeleton="chat" />;
   const sub = 'Receipts from real tape · share to WhatsApp';
   if (!ident.lore) return <Page title="Chat" sub={sub}><div className="card"><div className="empty">League history did not load. Refresh and try again.</div></div></Page>;
 
@@ -113,7 +113,7 @@ export default function ChatView() {
       <SmackFeed
         records={[
           ...(history ? [{ legs: historyLegs(history), tickets: historyTickets(history), source: 'parlay-history.json' }] : []),
-          { legs: weeklyLegs(state.weeks, state.graded), tickets: weeklyTickets(state.weeks, state.graded), source: 'data/bets.json' },
+          { legs: weeklyLegs(state.weeks, state.graded), tickets: weeklyTickets(state.weeks, state.graded), source: 'league database' },
         ]}
         onDraft={(t) => { setText(t); setTimeout(() => boxRef.current && boxRef.current.focus(), 0); }}
         onShare={(t) => share(t, whoValue)} />

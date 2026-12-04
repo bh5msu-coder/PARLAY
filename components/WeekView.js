@@ -1,8 +1,11 @@
 'use client';
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { weekShareText } from '../lib/share-card.mjs';
 import { useLeague } from './LeagueProvider';
 import { Page } from './Topbar';
+import { ScoreNotice } from './Skeletons';
+import { scoreNotice } from '../lib/load-status.mjs';
 import { StatusBadge } from './ui';
 import { fmtMoney, fmtOdds } from '../lib/format.mjs';
 import { ident, sitHandle, whoLabel } from '../lib/ident.mjs';
@@ -14,13 +17,15 @@ import InfoTip from './InfoTip';
 import { payerShare } from '../lib/league-store.mjs';
 import { buildRecap } from '../lib/recap.mjs';
 import { weeklyLegs, weeklyTickets } from '../lib/stats.mjs';
-import { toast } from '../lib/clients.mjs';
+import { SUPABASE_URL, toast } from '../lib/clients.mjs';
+import { isSlipUrl } from '../lib/slip-proof.mjs';
 import { DEFAULT_CHAT_URL } from '../lib/pick-form.mjs';
 import SweatBar from './SweatBar';
 import PickChanges from './PickChanges';
 import LineAlerts from './LineAlerts';
 import TicketImageButton from './TicketImageButton';
 import { sweatOn } from '../lib/sweat.mjs';
+import QuickPick from './QuickPick';
 
 const TONE = { won: 'win', lost: 'loss', live: 'live', push: 'push' };
 
@@ -28,13 +33,13 @@ const TONE = { won: 'win', lost: 'loss', live: 'live', push: 'push' };
 function RecapCard({ week, state }) {
   const t = weeklyTickets([week], state.graded)[0];
   const legs = weeklyLegs([week], state.graded);
-  const r = buildRecap(Object.assign({}, t, { legs }), 'data/bets.json');
+  const r = buildRecap(Object.assign({}, t, { legs }), 'recorded results');
   if (!r.settled) return null;
   const share = () => window.open('https://wa.me/?text=' + encodeURIComponent(r.text + '\n\nHolm chat: ' + (state.config.chat || DEFAULT_CHAT_URL)), '_blank');
   const copy = async () => { try { await navigator.clipboard.writeText(r.text); toast('Recap copied'); } catch (e) { toast('Copy failed'); } };
   return (
     <section className="card">
-      <div className="card__head"><h2>{r.title}</h2><span className="sub">From recorded results · data/bets.json</span></div>
+      <div className="card__head"><h2>{r.title}</h2><span className="sub">From recorded results</span></div>
       <div className="card__body">
         <p className="recap">{r.text}</p>
         <div className="inline">
@@ -108,7 +113,7 @@ function ThisWeekCard({ store, week, pending, s, payers, need, hold }) {
     else if (me) head = 'YOU’RE NOT IN YET.';
     else head = `${inCount} OF ${need} PICKS IN.`;
     line = [payLine, missing.length ? `Still need ${nameList(missing)}` : 'Every pick is in'].join(' · ');
-    cta = { href: '/pick', text: mine ? 'Change my pick' : 'Make my pick' };
+    cta = { href: '#pick', text: mine ? 'Change my pick' : 'Make my pick' };
   }
 
   return (
@@ -144,6 +149,7 @@ function StateChips({ week, savedRows, need, config, payers }) {
   const proof = 'Proof of placement: ' + rule(config, 'placementProof').text.charAt(0).toLowerCase() + rule(config, 'placementProof').text.slice(1);
   const t = st.ticket;
   const placed = t.state !== 'proposed';
+  const slip = week.slip && isSlipUrl(SUPABASE_URL, week.slip.url) ? week.slip : null;
   return (
     <section className="chips" aria-label="Week status">
       <div className="statechip">
@@ -159,8 +165,9 @@ function StateChips({ week, savedRows, need, config, payers }) {
       </div>
       <div className={'statechip' + (placed ? '' : ' statechip--no')}>
         <span className="label">Ticket <InfoTip k="ticketState" label="ticket state" /></span>
-        <span className="statechip__v">{TICKET_TEXT[t.state] || t.state}</span>
-        <span className="small muted">{t.evidence}{placed ? '' : ' ' + proof}</span>
+        <span className="statechip__v">{week.missed ? 'Not placed. Never submitted' : TICKET_TEXT[t.state] || t.state}</span>
+        <span className="small muted">{t.evidence}{placed || week.missed ? '' : ' ' + proof}</span>
+        {slip ? <a className="slipthumb" href={slip.url} target="_blank" rel="noreferrer"><img src={slip.url} alt={`Week ${week.week} bet slip`} loading="lazy" /><span className="small">Slip photo · tap to open</span></a> : null}
       </div>
     </section>
   );
@@ -218,8 +225,14 @@ function LegDots({ graded }) {
 
 function WeekTabs({ store }) {
   const { state } = store;
+  const ref = useRef(null);
+  // The chip row scrolls sideways on a phone; bring the selected week into view instead of leaving it cut off.
+  useEffect(() => {
+    const el = ref.current && ref.current.querySelector('[aria-selected="true"]');
+    if (el && ref.current.scrollWidth > ref.current.clientWidth) ref.current.scrollLeft = el.offsetLeft - (ref.current.clientWidth - el.offsetWidth) / 2;
+  }, [state.selectedWeek]);
   return (
-    <div className="tabs" role="tablist" aria-label="Weeks">
+    <div className="tabs" role="tablist" aria-label="Weeks" ref={ref}>
       {store.weekTabNumbers().map((n) => (
         <button key={n} className="tab" role="tab" type="button" aria-selected={n === state.selectedWeek ? 'true' : 'false'} onClick={() => store.selectWeek(n)}>{'Wk ' + n}</button>
       ))}
@@ -230,7 +243,7 @@ function WeekTabs({ store }) {
 export default function WeekView() {
   const store = useLeague();
   const { state } = store;
-  if (!state.ready) return <Page title="Parlay" />;
+  if (!state.ready) return <Page title="This week’s parlay" skeleton="week" />;
   const n = state.selectedWeek || (state.nfl && state.nfl.active);
   const week = (n && store.weekRecord(n)) || (state.weeks.length ? state.weeks[state.weeks.length - 1] : null);
   if (!week) {
@@ -242,7 +255,7 @@ export default function WeekView() {
   }
   const gr = state.graded[week.week];
   const legs = week.legs || [];
-  const pending = !!week.pendingTicket || !legs.length;
+  const pending = !week.missed && (!!week.pendingTicket || !legs.length);
   const participants = legs.length || (state.config.roster || []).length || 11;
   const split = rule(state.config, 'payoutSplit');
   const money = weekMoney(week);
@@ -289,17 +302,38 @@ export default function WeekView() {
     }
   }
 
+  // A week the commissioner marked as never placed: no live ticket, no legs to sweat. Say so plainly.
+  if (week.missed) {
+    return (
+      <Page title={`Week ${week.week} parlay`} sub="Not placed">
+        <WeekTabs store={store} />
+        <section className="card">
+          <div className="card__head"><h2>No ticket this week</h2><span className="status status--unknown">Not placed</span></div>
+          <div className="card__body"><p>{`The Week ${week.week} parlay was never submitted to a sportsbook, so there is nothing to grade or pay out.`}</p></div>
+        </section>
+        {legs.length ? (
+          <section className="card">
+            <div className="card__head"><h2>Picks that week</h2><span className="sub">Never bet</span></div>
+            <ol className="legs">{legs.map((l, i) => <li key={l.id || i} className="leg"><span className="label">{whoLabel(l.who)}</span><span>{l.label}</span></li>)}</ol>
+          </section>) : null}
+        <h2 className="sectionhead">Ticket and money</h2>
+        <StateChips week={week} savedRows={null} need={participants} config={state.config} payers={payers} />
+      </Page>
+    );
+  }
+
   return (
     <Page title={`Week ${week.week} parlay`} sub={pending ? 'Picks are open' : `${participants}-way split`}>
       <WeekTabs store={store} />
+      <ScoreNotice notice={scoreNotice(state.graded, { week: week.week, scope: 'week' })} onRetry={() => store.refreshScores(true)} />
       {kick ? <p className="rules rules--warn">{kick}</p> : null}
-      {state.dataConflicts && state.dataConflicts.length
-        ? <p className="rules">{'Supabase has a different ticket for week ' + state.dataConflicts.map((c) => c.week).join(', ') + '. This board is showing data/bets.json.'}</p>
-        : null}
+      {state.weeksError ? <p className="rules rules--warn">{'Couldn\u2019t refresh the weeks just now, so this is the last copy loaded. ' + state.weeksError}</p> : null}
 
       {pending ? null : sweatOn(graded) ? <SweatBar graded={graded} /> : <LegDots graded={graded} />}
 
       <ThisWeekCard store={store} week={week} pending={pending} s={s} payers={payers} need={participants} hold={hold} />
+
+      {pending && state.pick.week === week.week ? <QuickPick /> : null}
 
       {pending && savedRows && savedRows.length ? (
         <div className="inline">
@@ -341,7 +375,7 @@ export default function WeekView() {
         </div>
         <div>
           <span className="label">Ticket</span>
-          <span className="big">{pending ? 'Not placed yet' : ticketState === 'proposed' ? `${legs.length} legs · not placed` : `${legs.length} legs · placed by ${week.placedBy ? whoLabel(week.placedBy) : '—'}`}</span>
+          <span className="big">{pending ? 'Not placed yet' : week.missed ? 'Not placed · never submitted' : ticketState === 'proposed' ? `${legs.length} legs · not placed` : `${legs.length} legs · placed by ${week.placedBy ? whoLabel(week.placedBy) : '—'}`}</span>
           <span className="small">{(state.config.abstain || []).length ? `${state.config.abstain.map((x) => sitHandle(x)).join(', ')} sits` : ''}</span>
         </div>
         <div>

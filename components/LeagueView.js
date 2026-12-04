@@ -54,7 +54,7 @@ function LeagueHero({ store }) {
       <div className="hero__side">
         {shares.length ? <span className="paychips">{shares.map((p) => <span key={p.who} className={'pill ' + (p.open ? 'pill--open' : 'pill--paid')}>{`${whoLabel(p.who)} · ${p.open ? fmtMoney(p.open) + ' open' : 'funded'}`}</span>)}</span> : null}
         <div className="hero__ctas">
-          {f.wantsPicks ? <Link className="btn btn--primary" href="/pick">Make your pick</Link> : null}
+          {f.wantsPicks ? <Link className="btn btn--cta" href="/pick">Make your pick</Link> : null}
           <Link className={'btn ' + (f.wantsPicks ? 'btn--secondary' : 'btn--primary')} href="/week">Open this week</Link>
           <NudgeButton className="hero__nudge" week={week.week} missing={missing} kick={kick} />
         </div>
@@ -162,7 +162,7 @@ function LeagueTape() {
   );
 }
 
-function SeasonElo({ selected, onSelect }) {
+export function SeasonElo({ selected, onSelect }) {
   const elo = calcSeasonElo(ident.people);
   if (!elo.now.length) return <section className="card"><div className="empty">No seasons on file to rate.</div></section>;
   const noSeason = ident.people.filter((p) => !seasonRows(p).length);
@@ -171,7 +171,7 @@ function SeasonElo({ selected, onSelect }) {
       <div className="card__head"><h2>Season by season</h2><span className="sub">Finish and Elo · start 1500</span></div>
       <div className="card__body elo-body">
         <div className="elo-body__chart">
-          <div className="picker">{elo.now.map((r) => (
+          <div className="picker hide-m">{elo.now.map((r) => (
             <button key={r.id} className={'chip' + (r.name === selected ? ' on' : '')} type="button" onClick={() => onSelect(r.name)}>{r.nick}</button>))}</div>
           <SeasonChart elo={elo} selected={selected} onSelect={onSelect} />
         </div>
@@ -378,10 +378,10 @@ export default function LeagueView() {
       {ready ? (
         <Achievements groups={[
           ...(history ? [{ title: 'Season so far', source: 'parlay-history.json', legs: historyLegs(history) }] : []),
-          { title: 'Weekly record', source: 'data/bets.json', legs: weeklyLegs(state.weeks, state.graded) },
+          { title: 'Weekly record', source: 'league database', legs: weeklyLegs(state.weeks, state.graded) },
         ]} />) : <section className="card skel" aria-busy="true"><div className="skel__bar" /><div className="skel__bar skel__bar--short" /></section>}
       <div className="inline lpanel__links">
-        <Link className="btn btn--primary" href="/pick">Make your pick</Link>
+        <Link className="btn btn--cta" href="/pick">Make your pick</Link>
         <Link className="btn btn--secondary" href="/week">This week</Link>
         <Link className="btn btn--secondary" href="/standings">Parlay standings</Link>
       </div>
