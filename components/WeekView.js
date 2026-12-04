@@ -22,7 +22,6 @@ import { isSlipUrl } from '../lib/slip-proof.mjs';
 import { DEFAULT_CHAT_URL } from '../lib/pick-form.mjs';
 import SweatBar from './SweatBar';
 import PickChanges from './PickChanges';
-import LineAlerts from './LineAlerts';
 import TicketImageButton from './TicketImageButton';
 import { sweatOn } from '../lib/sweat.mjs';
 import QuickPick from './QuickPick';
@@ -127,8 +126,13 @@ function ThisWeekCard({ store, week, pending, s, payers, need, hold }) {
       {mine ? <span className="small">{`Your pick: ${(mine.leg && mine.leg.label) || 'saved'}`}</span> : null}
       <span className="small">{line}</span>
       <div className="inline">
-        <Link className="btn btn--primary" href={cta.href}>{cta.text}</Link>
-        <button className="btn btn--secondary" type="button" onClick={() => {
+        {phase === 'open' ? (
+          <button className="btn btn--primary" type="button" onClick={() => {
+            state.pick.boardOpen = true; store.emit();
+            setTimeout(() => { const el = document.getElementById('pick'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 0);
+          }}>{cta.text}</button>
+        ) : <Link className="btn btn--primary" href={cta.href}>{cta.text}</Link>}
+        <button className="btn btn--ghost" type="button" onClick={() => {
           const url = window.location.origin + '/week';
           window.open('https://wa.me/?text=' + encodeURIComponent(weekShareText({ week: week.week, status: phase === 'open' ? `${pill} · ${line}` : sub, odds: phase === 'open' ? '' : week.odds, url })), '_blank');
         }}>Share to WhatsApp</button>
@@ -143,32 +147,47 @@ const TICKET_TEXT = {
   settled: 'Placed and settled',
 };
 
-/** The three separate facts about a week. None implies another. */
-function StateChips({ week, savedRows, need, config, payers }) {
+/** One list of plain facts about the ticket and the money, read top to bottom.
+ *  Ticket placed, picks saved and who owes are separate facts; none implies another. */
+function TicketFacts({ store, week, savedRows, need, pending, s, statusEl, gradeNote }) {
+  const { state } = store;
+  const config = state.config;
   const st = weekStates(week, savedRows);
   const proof = 'Proof of placement: ' + rule(config, 'placementProof').text.charAt(0).toLowerCase() + rule(config, 'placementProof').text.slice(1);
   const t = st.ticket;
   const placed = t.state !== 'proposed';
   const slip = week.slip && isSlipUrl(SUPABASE_URL, week.slip.url) ? week.slip : null;
+  const payers = store.weekPayers(week);
+  const legs = week.legs || [];
+  const split = rule(config, 'payoutSplit');
+  const stake = week.stake || 10;
+  const sits = (config.abstain || []).length ? config.abstain.map((x) => sitHandle(x)).join(', ') + ' sits' : '';
+  const rows = [];
+  rows.push(['Ticket', <><span className="info-inline"><InfoTip k="ticketState" label="ticket state" /></span>{week.missed ? 'Not placed. Never submitted' : TICKET_TEXT[t.state] || t.state}</>,
+    [t.evidence, placed || week.missed ? '' : proof, week.placedBy && placed ? `Placed by ${whoLabel(week.placedBy)}` : ''].filter(Boolean).join(' · ')]);
+  rows.push([placed ? 'On the ticket' : 'Picks saved', `${st.picksSaved} / ${need}`, [placed ? 'Legs on the placed slip' : 'A saved pick is not a bet', sits].filter(Boolean).join(' · ')]);
+  rows.push(['Owes this week', payers.length
+    ? <span className="paychips">{payers.map((p) => <span key={p} className="pill pill--open">{`${whoLabel(p)} owes ${fmtMoney(payerShare(stake, payers.length))}`}</span>)}</span>
+    : 'Payer not set yet', store.weekPayerNote(week)]);
+  if (!week.missed && !pending) {
+    rows.push(['Parlay odds', <span className="num">{fmtOdds(week.odds)}</span>, `${fmtMoney(stake)} stake · ${legs.length} legs`]);
+    rows.push([<>Hypothetical payout <InfoTip k="hypothetical" label="hypothetical payout" /></>, <span className="num">{fmtMoney(week.toPay)}</span>,
+      week.toPay === '' || week.toPay == null ? '' : split.decided ? `If every leg hits · ${split.value === 'in-person' ? 'split in person' : 'split ' + split.value}` : 'If every leg hits · split not decided']);
+    rows.push(['Result', statusEl, gradeNote]);
+  }
+  rows.push(['Season parlays', <span className="num">{seasonRecord(state.weeks, state.graded)}</span>, 'Cashed – busted']);
   return (
-    <section className="chips" aria-label="Week status">
-      <div className="statechip">
-        <span className="label">{placed ? 'On the ticket' : 'Picks saved'}</span>
-        <span className="statechip__v">{`${st.picksSaved} / ${need}`}</span>
-        <span className="small muted">{placed ? 'Legs on the placed slip.' : 'A saved pick is not a bet.'}</span>
-      </div>
-      <div className="statechip">
-        <span className="label">Owes this week</span>
-        <span className="paychips">{payers.length ? payers.map((p) => (
-          <span key={p} className="pill pill--open">{`${whoLabel(p)} owes ${fmtMoney(payerShare(week.stake || 10, payers.length))}`}</span>)) : <span className="small muted">Payer not set yet</span>}</span>
-        <span className="small muted">Settled on the side, not tracked here.</span>
-      </div>
-      <div className={'statechip' + (placed ? '' : ' statechip--no')}>
-        <span className="label">Ticket <InfoTip k="ticketState" label="ticket state" /></span>
-        <span className="statechip__v">{week.missed ? 'Not placed. Never submitted' : TICKET_TEXT[t.state] || t.state}</span>
-        <span className="small muted">{t.evidence}{placed || week.missed ? '' : ' ' + proof}</span>
-        {slip ? <a className="slipthumb" href={slip.url} target="_blank" rel="noreferrer"><img src={slip.url} alt={`Week ${week.week} bet slip`} loading="lazy" /><span className="small">Slip photo · tap to open</span></a> : null}
-      </div>
+    <section className="card" aria-label="Ticket and money">
+      <div className="card__head"><h2>Ticket and money</h2>{s ? <span className="sub">{`${s.won + s.lost + s.pushes} of ${s.total} legs settled`}</span> : null}</div>
+      <dl className="facts">
+        {rows.map(([k, v, note], i) => (
+          <div key={i} className="facts__row">
+            <dt>{k}</dt>
+            <dd><span className="facts__v">{v}</span>{note ? <span className="facts__note">{note}</span> : null}</dd>
+          </div>
+        ))}
+      </dl>
+      {slip ? <div className="card__body"><a className="slipthumb" href={slip.url} target="_blank" rel="noreferrer"><img src={slip.url} alt={`Week ${week.week} bet slip`} loading="lazy" /><span className="small">Slip photo · tap to open</span></a></div> : null}
     </section>
   );
 }
@@ -257,11 +276,8 @@ export default function WeekView() {
   const legs = week.legs || [];
   const pending = !week.missed && (!!week.pendingTicket || !legs.length);
   const participants = legs.length || (state.config.roster || []).length || 11;
-  const split = rule(state.config, 'payoutSplit');
   const money = weekMoney(week);
-  const ticketState = weekStates(week).ticket.state;
   const savedRows = state.pick.week === week.week ? state.pick.rows : null;
-  const payer = store.weekPayer(week);
   const payers = store.weekPayers(week);
   const kick = store.weekKickNote(week.week);
   const s = gr ? gr.summary : null;
@@ -316,8 +332,7 @@ export default function WeekView() {
             <div className="card__head"><h2>Picks that week</h2><span className="sub">Never bet</span></div>
             <ol className="legs">{legs.map((l, i) => <li key={l.id || i} className="leg"><span className="label">{whoLabel(l.who)}</span><span>{l.label}</span></li>)}</ol>
           </section>) : null}
-        <h2 className="sectionhead">Ticket and money</h2>
-        <StateChips week={week} savedRows={null} need={participants} config={state.config} payers={payers} />
+        <TicketFacts store={store} week={week} savedRows={null} need={participants} pending={false} s={null} />
       </Page>
     );
   }
@@ -335,63 +350,26 @@ export default function WeekView() {
 
       {pending && state.pick.week === week.week ? <QuickPick /> : null}
 
-      {pending && savedRows && savedRows.length ? (
-        <div className="inline">
-          <TicketImageButton filename={`holm-week-${week.week}-picks.png`} label="Share picks image" opts={{
-            eyebrow: 'Our Holm League · picks in', title: `Week ${week.week} picks`,
-            status: `${savedRows.length} of ${participants} in`, statusTone: 'pending',
-            legs: savedRows.map((r) => ({ who: whoLabel(r.who), label: (r.leg && r.leg.label) || '', odds: r.leg && r.leg.odds, tone: 'pending' })),
-            footer: 'Picks: holm-parlay.vercel.app/pick',
-          }} />
-        </div>) : null}
-      {pending && savedRows ? <LineAlerts rows={savedRows} games={state.pick.games || []} /> : null}
       {savedRows ? <PickChanges week={week.week} rows={savedRows} /> : null}
 
       {pending ? null : (
-        <section className="card" id="legs">
-          <div className="card__head"><h2>Legs</h2><span className="sub">{gr && gr.error ? 'Live scores unavailable' : 'Live during games'}</span></div>
-          <ol className="legs">{rows}</ol>
-          <div className="card__body inline">
-            <TicketImageButton filename={`holm-week-${week.week}-ticket.png`} opts={{
-              eyebrow: 'Our Holm League', title: `Week ${week.week} parlay`,
-              status: s ? (s.state === 'busted' ? 'BUSTED' : s.state === 'cashed' ? 'CASHED' : `${s.won} of ${s.total} hit`) : '',
-              statusTone: s ? (s.state === 'busted' ? 'loss' : s.state === 'cashed' ? 'win' : s.live ? 'live' : 'pending') : 'pending',
-              legs: graded.map((g) => ({ who: whoLabel(g.leg.who), label: g.leg.label, odds: g.leg.odds, tone: TONE[g.state] || 'pending' })),
-              footer: `${week.odds ? fmtOdds(week.odds) + " parlay · " : ""}holm-parlay.vercel.app/week`,
-            }} />
-          </div>
-          {week.book ? <div className="notice"><span>{`Book: ${week.book}`}</span></div> : null}
-        </section>)}
-
-      {pending ? null : <>
-      <h2 className="sectionhead">Ticket and money</h2>
-      <StateChips week={week} savedRows={savedRows} need={participants} config={state.config} payers={payers} />
-
-      <section className="card banner">
-        <div>
-          <span className="label">Payer</span>
-          <span className="big">{payers.length > 1 ? `${payers.map((x) => whoLabel(x)).join(' and ')} pay ${fmtMoney(payerShare(week.stake || 10, payers.length))} each` : payer ? `${whoLabel(payer)} pays ${fmtMoney(week.stake || 10)}` : `Stake ${fmtMoney(week.stake || 10)} · payer not recorded`}</span>
-          <span className="small">{store.weekPayerNote(week)}</span>
-        </div>
-        <div>
-          <span className="label">Ticket</span>
-          <span className="big">{pending ? 'Not placed yet' : week.missed ? 'Not placed · never submitted' : ticketState === 'proposed' ? `${legs.length} legs · not placed` : `${legs.length} legs · placed by ${week.placedBy ? whoLabel(week.placedBy) : '—'}`}</span>
-          <span className="small">{(state.config.abstain || []).length ? `${state.config.abstain.map((x) => sitHandle(x)).join(', ')} sits` : ''}</span>
-        </div>
-        <div>
-          <span className="label">Parlay status</span>
-          <div>{statusEl}</div>
-          <span className="small">{gradeNote || (pending ? 'After the previous week’s last game is final' : '')}</span>
-        </div>
-      </section>
-
-      <section className="stats" aria-label="Week stats">
-        <div className="card stat"><span className="label">Parlay odds</span><span className="stat__value">{pending ? '—' : fmtOdds(week.odds)}</span><span className="stat__delta">{`${fmtMoney(week.stake || 10)} stake`}</span></div>
-        <div className="card stat"><span className="label">Hypothetical payout <InfoTip k="hypothetical" label="hypothetical payout" /></span><span className="stat__value">{pending ? '—' : fmtMoney(week.toPay)}</span><span className="stat__delta">{pending || week.toPay === '' || week.toPay == null ? '' : split.decided ? `If every leg hits · ${split.value === 'in-person' ? 'split in person' : 'split ' + split.value}` : 'If every leg hits · split not decided'}</span></div>
-        <div className="card stat"><span className="label">Legs settled</span><span className="stat__value">{s ? `${s.won + s.lost + s.pushes} / ${s.total}` : '–'}</span><span className="stat__delta">{s ? `${s.live} live · ${s.pending} to play` : (pending ? 'Ticket not in yet' : '')}</span></div>
-        <div className="card stat"><span className="label">Season parlays</span><span className="stat__value">{seasonRecord(state.weeks, state.graded)}</span><span className="stat__delta">cashed – busted</span></div>
-      </section>
-      </>}
+        <div className="weekgrid">
+          <section className="card" id="legs">
+            <div className="card__head"><h2>Legs</h2><span className="sub">{gr && gr.error ? 'Live scores unavailable' : 'Live during games'}</span></div>
+            <ol className="legs">{rows}</ol>
+            <div className="card__body inline">
+              <TicketImageButton filename={`holm-week-${week.week}-ticket.png`} opts={{
+                eyebrow: 'Our Holm League', title: `Week ${week.week} parlay`,
+                status: s ? (s.state === 'busted' ? 'BUSTED' : s.state === 'cashed' ? 'CASHED' : `${s.won} of ${s.total} hit`) : '',
+                statusTone: s ? (s.state === 'busted' ? 'loss' : s.state === 'cashed' ? 'win' : s.live ? 'live' : 'pending') : 'pending',
+                legs: graded.map((g) => ({ who: whoLabel(g.leg.who), label: g.leg.label, odds: g.leg.odds, tone: TONE[g.state] || 'pending' })),
+                footer: `${week.odds ? fmtOdds(week.odds) + " parlay · " : ""}holm-parlay.vercel.app/week`,
+              }} />
+            </div>
+            {week.book ? <div className="notice"><span>{`Book: ${week.book}`}</span></div> : null}
+          </section>
+          <TicketFacts store={store} week={week} savedRows={savedRows} need={participants} pending={pending} s={s} statusEl={statusEl} gradeNote={gradeNote} />
+        </div>)}
 
       {pending ? (
         <p className="muted small">{`${store.weekPayerNote(week)} · Season parlays ${seasonRecord(state.weeks, state.graded)} (cashed – busted)`}</p>

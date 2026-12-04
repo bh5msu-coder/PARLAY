@@ -11,8 +11,11 @@ import { clearPending, readPending } from '../lib/pick-share.mjs';
 import { ImportReport } from './PickView';
 import NudgeButton from './NudgeButton';
 import { missingPickers } from '../lib/nudge.mjs';
+import { movedPicks } from '../lib/line-move.mjs';
+import TicketImageButton from './TicketImageButton';
 
-/** The two-tap pick: choose yourself once, tap a line, tap Save. The long form stays on /pick. */
+/** Who is in, then the two-tap pick behind one button: choose yourself once, tap a line, tap Save.
+ *  The line board stays closed until asked for, so the home page stays short. The long form stays on /pick. */
 export default function QuickPick() {
   const store = useLeague();
   const { state } = store;
@@ -62,51 +65,73 @@ export default function QuickPick() {
 
   const missing = missingPickers(roster, submissions);
 
+  const open = !!state.pick.boardOpen;
+  const setOpen = (v) => { state.pick.boardOpen = v; store.emit(); };
+  const moves = new Map(movedPicks(state.pick.rows || [], state.pick.games || []).map((m) => [ident.canonical(m.who), m.move.text]));
+  const saved = state.pick.rows || [];
+
   return (
     <section className="card" id="pick">
       <div className="card__head">
-        <h2>{myRow ? 'Change my pick' : 'My pick'}</h2>
+        <h2>Picks</h2>
         <NudgeButton className="btn--sm" week={week} missing={missing} kick={state.nfl && state.nfl.active === week ? state.nfl.firstKickLabel || '' : ''} />
       </div>
       <div className="card__body form">
         <PendingPick pending={state.pick.pending} onRetry={() => store.savePick({ week, who: state.pick.pending.who, leg: state.pick.pending.leg, source: state.pick.pending.source || 'web' })}
           onDiscard={() => { if (storage) clearPending(storage); state.pick.pending = null; store.emit(); }} />
-        <MyPick week={week} row={myRow} locked={false} games={state.pick.games || []} />
-        {you && !state.pick.changeWho ? (
-          <p className="pickas">Picking as <strong>{whoLabel(you)}</strong>
-            <button type="button" className="linkbtn" onClick={() => { state.pick.changeWho = true; store.emit(); }}>Change</button></p>
-        ) : (
-          <div className="field"><label htmlFor="quick-who">I am</label>
-            <select id="quick-who" value={you} onChange={(e) => { state.pick.changeWho = false; store.setYou(e.target.value); }}>
-              <option value="">Select yourself</option>
-              {roster.map((n) => <option key={n} value={n}>{whoLabel(n)}</option>)}
-            </select>
-          </div>
-        )}
-        <LineBoard games={state.pick.games} week={week} form={f} submissions={submissions} you={you} espn={store.espn}
-          onTap={(next) => { Object.assign(state.pick.form, next, { who: f.who }); store.emit(); }}
-          onClear={() => { store.resetPickForm(); store.emit(); }}
-          onSave={submit}
-          onManual={() => { window.location.href = '/pick#pick-manual'; }} />
-        <div className="slots slots--compact">{roster.map((name) => {
+        <ul className="roster">{roster.map((name) => {
           const row = submissions.find((s) => s.who === name);
           return (
-            <div key={name} className={'slot' + (row ? ' slot--in' : '')}>
-              <div className="slot__who">{whoLabel(name)}</div>
-              <div className="slot__pick">{row ? (row.leg.label || 'In') : 'Waiting'}</div>
-            </div>
+            <li key={name} className={'roster__row' + (row ? ' roster__row--in' : '') + (name === you ? ' roster__row--me' : '')}>
+              <span className="roster__who">{whoLabel(name)}{name === you ? <span className="pill pill--you">You</span> : null}</span>
+              <span className="roster__pick">{row ? (row.leg.label || 'In') : 'Waiting'}
+                {moves.get(name) ? <span className="roster__move">{moves.get(name)}</span> : null}</span>
+            </li>
           );
-        })}</div>
-        <details className="manual">
-          <summary>Paste a WhatsApp or Meta AI summary</summary>
-          <p className="muted">Paste the group’s FINAL summary, a HOLM PICK block, or a chat export. Unknown lines are listed and not saved.</p>
-          <div className="field"><label htmlFor="quick-wa">Paste</label>
-            <textarea id="quick-wa" placeholder="Paste the summary…" value={state.pick.waText || ''} onChange={(e) => { state.pick.waText = e.target.value; store.emit(); }} />
+        })}</ul>
+        {open ? null : (
+          <div className="inline">
+            <button className="btn btn--secondary" type="button" onClick={() => setOpen(true)}>Show the lines</button>
+            {saved.length ? <TicketImageButton filename={`holm-week-${week}-picks.png`} label="Share picks image" opts={{
+              eyebrow: 'Our Holm League · picks in', title: `Week ${week} picks`,
+              status: `${saved.length} of ${roster.length} in`, statusTone: 'pending',
+              legs: saved.map((r) => ({ who: whoLabel(r.who), label: (r.leg && r.leg.label) || '', odds: r.leg && r.leg.odds, tone: 'pending' })),
+              footer: 'Picks: holm-parlay.vercel.app/pick',
+            }} /> : null}
           </div>
-          <button className="btn btn--primary" type="button" onClick={importPaste}>Import picks</button>
-          <ImportReport report={state.pick.importReport} />
-        </details>
-        <p className="muted"><Link href="/pick">Type a pick by hand, or open the full form</Link></p>
+        )}
+        {open ? <>
+          <MyPick week={week} row={myRow} locked={false} games={state.pick.games || []} />
+          {you && !state.pick.changeWho ? (
+            <p className="pickas">Picking as <strong>{whoLabel(you)}</strong>
+              <button type="button" className="linkbtn" onClick={() => { state.pick.changeWho = true; store.emit(); }}>Change</button></p>
+          ) : (
+            <div className="field"><label htmlFor="quick-who">I am</label>
+              <select id="quick-who" value={you} onChange={(e) => { state.pick.changeWho = false; store.setYou(e.target.value); }}>
+                <option value="">Select yourself</option>
+                {roster.map((n) => <option key={n} value={n}>{whoLabel(n)}</option>)}
+              </select>
+            </div>
+          )}
+          <LineBoard games={state.pick.games} week={week} form={f} submissions={submissions} you={you} espn={store.espn}
+            onTap={(next) => { Object.assign(state.pick.form, next, { who: f.who }); store.emit(); }}
+            onClear={() => { store.resetPickForm(); store.emit(); }}
+            onSave={submit}
+            onManual={() => { window.location.href = '/pick#pick-manual'; }} />
+          <details className="manual">
+            <summary>Paste a WhatsApp or Meta AI summary</summary>
+            <p className="muted">Paste the group’s FINAL summary, a HOLM PICK block, or a chat export. Unknown lines are listed and not saved.</p>
+            <div className="field"><label htmlFor="quick-wa">Paste</label>
+              <textarea id="quick-wa" placeholder="Paste the summary…" value={state.pick.waText || ''} onChange={(e) => { state.pick.waText = e.target.value; store.emit(); }} />
+            </div>
+            <button className="btn btn--primary" type="button" onClick={importPaste}>Import picks</button>
+            <ImportReport report={state.pick.importReport} />
+          </details>
+          <p className="inline">
+            <button className="btn btn--ghost btn--sm" type="button" onClick={() => setOpen(false)}>Hide the lines</button>
+            <Link className="muted small" href="/pick">Type a pick by hand, or open the full form</Link>
+          </p>
+        </> : null}
       </div>
     </section>
   );
