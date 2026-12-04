@@ -937,6 +937,37 @@ th{letter-spacing:.04em}
 /* The install banner and Sarge's button shared the bottom-right corner on phones; the banner wins until dismissed. */
 body:has(.a2hs) .host__launch{display:none}
 
+/* Simpler home (This Week), 2026-12-04. One scoreboard card, one Picks list with the line board behind a
+ * button, and one Ticket and money list instead of chips, a banner and four stat tiles. */
+.roster{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr;border:1px solid var(--line);border-radius:var(--radius-sm);overflow:hidden}
+@media (min-width:720px){.roster{grid-template-columns:1fr 1fr;column-gap:0}.roster__row:nth-child(odd){border-right:1px solid var(--line)}}
+.roster__row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 12px;border-top:1px solid var(--line);min-width:0}
+.roster__row:first-child{border-top:0}
+@media (min-width:720px){.roster__row:nth-child(2){border-top:0}}
+.roster__who{font-weight:600;display:flex;gap:6px;align-items:center;white-space:nowrap}
+.roster__pick{color:var(--ink-muted);font-size:13px;line-height:18px;text-align:right;min-width:0;overflow-wrap:anywhere}
+.roster__row--in .roster__pick{color:var(--ink)}
+.roster__row:not(.roster__row--in) .roster__pick{color:var(--accent2)}
+.facts{margin:0;padding:0}
+.facts__row{display:grid;grid-template-columns:minmax(120px,38%) 1fr;gap:4px 16px;padding:12px 16px;border-top:1px solid var(--line)}
+.facts__row:first-child{border-top:0}
+.facts dt{color:var(--ink-muted);font-size:13px;line-height:20px;display:flex;align-items:center;gap:4px}
+.facts dd{margin:0;display:flex;flex-direction:column;gap:2px;min-width:0}
+.facts__v{font-weight:600;line-height:20px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.facts__note{font-size:13px;line-height:18px;color:var(--ink-muted)}
+.facts .info-inline{order:2}
+.weekgrid{display:grid;grid-template-columns:1fr;gap:16px;align-items:start}
+@media (min-width:900px){.facts{display:grid;grid-template-columns:1fr 1fr}.facts__row:nth-child(2){border-top:0}.facts__row:nth-child(odd){border-right:1px solid var(--line)}}
+.facts .status{white-space:normal;max-width:100%}
+.pickhist > summary{cursor:pointer;list-style:none;border-bottom:0}
+.pickhist > summary::-webkit-details-marker{display:none}
+.pickhist > summary h2::after{content:' ▸';color:var(--ink-muted);font-size:.8em}
+.pickhist[open] > summary{border-bottom:1px solid var(--line)}
+.pickhist[open] > summary h2::after{content:' ▾'}
+@media (max-width:719px){.facts__row{grid-template-columns:1fr;gap:2px;padding:10px 14px}}
+.roster__pick{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.roster__move{color:var(--accent2);font-size:13px;line-height:17px;font-weight:600}
+
 /* Commissioner Picks card: one row per manager, the pick form opens under the row being edited. */
 .cpick{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .cpick__row{border-top:1px solid var(--line);padding:10px 0}

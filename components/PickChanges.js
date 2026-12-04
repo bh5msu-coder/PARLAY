@@ -27,11 +27,11 @@ export default function PickChanges({ week, rows }) {
   if (!list.length) return null;
   const edits = list.reduce((a, p) => a + p.changes, 0);
   return (
-    <section className="card">
-      <div className="card__head">
+    <details className="card pickhist">
+      <summary className="card__head">
         <h2>Pick changes</h2>
         <span className="sub">{full ? (edits ? `${edits} edit${edits === 1 ? '' : 's'} this week` : 'No edits yet') : 'Save times · full edit history starts once pick history is on'}</span>
-      </div>
+      </summary>
       <ul className="changes">
         {list.map((p) => (
           <li key={p.who} className="changes__row">
@@ -47,6 +47,6 @@ export default function PickChanges({ week, rows }) {
           </li>
         ))}
       </ul>
-    </section>
+    </details>
   );
 }
