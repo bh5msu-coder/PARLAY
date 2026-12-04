@@ -13,6 +13,7 @@ import { mergeSettings, mergeNicknames, changedNicknames, NICK_MAX } from '../li
 import { withoutMergedPayments } from '../lib/payments.mjs';
 import { weekToRows } from '../lib/week-rows.mjs';
 import { applyProof, attachSlip, proofStatus, SLIP_MAX_BYTES } from '../lib/slip-proof.mjs';
+import CommishPicks from './CommishPicks';
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
@@ -478,10 +479,11 @@ export default function CommissionerView() {
   const store = useLeague();
   const { state } = store;
   return (
-    <Page title="Commissioner" sub="Enter the week’s ticket, fix a grade, lock a settled week.">
+    <Page title="Commissioner" sub="Enter the week’s ticket, fix anyone’s pick, lock a settled week.">
       {!state.admin.pass ? <Unlock store={store} /> : (
         <>
           <WeekEditor store={store} />
+          <CommishPicks store={store} />
           <NicknameEditor store={store} />
           <ClaudeRecap store={store} />
           <LeagueSettings store={store} />

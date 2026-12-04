@@ -9,6 +9,7 @@ import { shouldAlert, sendTicketAlert, alertClaimRow, claimWon } from '../../lib
 import { commitPayload, frozenWeek } from '../../lib/commit.mjs';
 import { weekToRows } from '../../lib/week-rows.mjs';
 import { loadDbWeek } from '../../lib/db-weeks.mjs';
+import { commishLegSource, pickSourceColumn } from '../../lib/commish-pick.mjs';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://ivucfpduvaiyxjcqbsqa.supabase.co';
 const SUPABASE_KEY = process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_KEY || 'sb_publishable_l8oekCrp1RalXOZBZjtTNQ_LmR6x-8D';
@@ -96,6 +97,17 @@ function frozenMessage(week, data) {
     : `Week ${week}'s ticket is placed. Picks are final; ask the commissioner to fix a leg.`;
 }
 
+/** Commissioner passphrase check (holm_parlay_check_pass, rate limited per address, migration 003). */
+async function passOk(pass, forwardedFor) {
+  if (!pass) return false;
+  const h = Object.assign({}, headers);
+  delete h.Prefer;
+  if (forwardedFor) h['x-forwarded-for'] = String(forwardedFor);
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/holm_parlay_check_pass`, { method: 'POST', headers: h, body: JSON.stringify({ p_pass: String(pass) }) });
+  if (!r.ok) return false;
+  return (await r.json().catch(() => false)) === true;
+}
+
 async function loadPicks(week) {
   const r = await sbGet(`/rest/v1/holm_parlay_picks?season=eq.${SEASON}&week=eq.${week}&select=who,source,leg,updated_at`);
   if (!r.ok) return { ok: false, status: r.status, data: r.data };
@@ -153,19 +165,33 @@ export default async function handler(req, res) {
     if (!wk) { json(res, 400, { error: 'week required' }); return; }
 
     const roster = PARLAY_11;
+    // A commissioner save adds or changes any manager's pick. It needs the passphrase, and it is
+    // recorded as source 'commish' so the pick history shows who made the change.
+    const commish = body.commish === true;
+    if (commish && !(await passOk(body.pass, req.headers && req.headers['x-forwarded-for']))) {
+      json(res, 401, { error: 'Wrong passphrase' });
+      return;
+    }
 
     const [stored, { cfg, aliases }] = await Promise.all([loadWeekRow(wk), loadSettings()]);
-    if (stored && frozenWeek(stored.data)) { json(res, 409, { error: frozenMessage(wk, stored.data), placed: true }); return; }
+    if (stored && frozenWeek(stored.data)) {
+      const error = commish
+        ? `Week ${wk}'s ticket is ${stored.data.locked ? 'locked' : 'placed'}, so its picks are final. Fix the leg in Week ticket above instead.`
+        : frozenMessage(wk, stored.data);
+      json(res, 409, { error, placed: true });
+      return;
+    }
 
-    if (body.import) {
+    if (body.import && !commish) {
       const result = await importPicks(wk, body, roster, cfg, aliases);
       json(res, result.status || 200, result.body);
       return;
     }
 
     const who = canonicalWho(String(body.who || '').trim(), roster, aliases);
-    const source = body.source || 'web';
-    const leg = body.leg || {};
+    const source = pickSourceColumn(body.source, commish);
+    const leg = Object.assign({}, body.leg || {});
+    delete leg.source;
     const errors = validatePick(leg, who, roster.length ? roster : null);
     if (errors.length) { json(res, 400, { error: errors.join('. ') }); return; }
 
@@ -175,7 +201,9 @@ export default async function handler(req, res) {
     // Late saves are never refused (the group bets together); they come back with a warning.
     const lock = checkPickLock(board, leg, mine);
 
-    const result = await upsertOne(wk, who, Object.assign({}, leg, { source: { kind: source === 'whatsapp' ? 'whatsapp' : 'web', savedAt: new Date().toISOString() } }), source, roster);
+    const at = new Date().toISOString();
+    const legSource = commish ? commishLegSource(mine, at) : { kind: source, savedAt: at };
+    const result = await upsertOne(wk, who, Object.assign({}, leg, { source: legSource }), source, roster);
     if (!result.ok) { json(res, result.status, result); return; }
     const committed = await maybeCommit(wk, roster, current.ok ? current.data : null);
     json(res, 200, { row: result.row, lockChecked: lock.checked, late: lock.late, warning: lock.warning || '', ...committed });

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import handler, { HOST_MODEL, LIMITS, SYSTEM, rateLimit, resetLimits, validateBody } from '../pages/api/host.js';
+import handler, { HOST_MODEL, LIMITS, SYSTEM, clientIp, rateLimit, resetLimits, validateBody } from '../pages/api/host.js';
 import { slimFfl } from '../pages/api/espn.js';
 import { healthReport } from '../pages/api/health.js';
 import { hostBriefing, hostFacts } from '../lib/host.mjs';
@@ -15,24 +15,53 @@ function mockRes() {
   };
 }
 
-async function call(req, { key = 'test-key', fetchImpl } = {}) {
+async function call(req, { key = 'test-key', serviceKey = 'svc-test', quota = true, fetchImpl } = {}) {
   const savedKey = process.env.ANTHROPIC_API_KEY;
+  const savedSvc = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const prevFetch = global.fetch;
   const calls = [];
+  const quotaCalls = [];
   if (key) process.env.ANTHROPIC_API_KEY = key; else delete process.env.ANTHROPIC_API_KEY;
-  global.fetch = fetchImpl || (async (url, opts) => {
+  if (serviceKey) process.env.SUPABASE_SERVICE_ROLE_KEY = serviceKey; else delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const model = fetchImpl || (async () => ({ ok: true, json: async () => ({ content: [{ type: 'text', text: 'Ask the Standings tab, friend.' }], usage: { input_tokens: 40, cache_read_input_tokens: 600 } }) }));
+  global.fetch = async (url, opts) => {
+    if (String(url).includes('/rpc/holm_host_take')) { quotaCalls.push({ url, opts }); return { ok: true, json: async () => quota }; }
     calls.push({ url, opts });
-    return { ok: true, json: async () => ({ content: [{ type: 'text', text: 'Ask the Standings tab, friend.' }], usage: { input_tokens: 40, cache_read_input_tokens: 600 } }) };
-  });
+    return model(url, opts);
+  };
   const res = mockRes();
   try {
     await handler(Object.assign({ headers: { 'x-forwarded-for': '1.2.3.4' } }, req), res);
   } finally {
     global.fetch = prevFetch;
     if (savedKey === undefined) delete process.env.ANTHROPIC_API_KEY; else process.env.ANTHROPIC_API_KEY = savedKey;
+    if (savedSvc === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY; else process.env.SUPABASE_SERVICE_ROLE_KEY = savedSvc;
   }
-  return { res, calls };
+  return { res, calls, quotaCalls };
 }
+
+test('host api: the shared daily cap gates every model call and fails closed', async () => {
+  resetLimits();
+  const ok = await call({ method: 'POST', body: { question: 'hi' } });
+  assert.equal(ok.res.statusCode, 200);
+  assert.equal(ok.quotaCalls.length, 1);
+  assert.equal(JSON.parse(ok.quotaCalls[0].opts.body).p_limit, LIMITS.perDay);
+  assert.equal(ok.quotaCalls[0].opts.headers.apikey, 'svc-test');
+  resetLimits();
+  const full = await call({ method: 'POST', body: { question: 'hi' } }, { quota: false });
+  assert.equal(full.res.statusCode, 429);
+  assert.equal(full.calls.length, 0);
+  resetLimits();
+  const noSvc = await call({ method: 'POST', body: { question: 'hi' } }, { serviceKey: '' });
+  assert.equal(noSvc.res.statusCode, 429);
+  assert.equal(noSvc.calls.length, 0);
+});
+
+test('host api: the per-IP limit keys on the address Vercel saw, not a forged header', () => {
+  assert.equal(clientIp({ headers: { 'x-vercel-forwarded-for': '9.9.9.9', 'x-forwarded-for': '1.1.1.1' } }), '9.9.9.9');
+  assert.equal(clientIp({ headers: { 'x-real-ip': '8.8.8.8', 'x-forwarded-for': '1.1.1.1, 2.2.2.2' } }), '8.8.8.8');
+  assert.equal(clientIp({ headers: { 'x-forwarded-for': '1.1.1.1, 2.2.2.2' } }), '1.1.1.1');
+});
 
 test('host api: POST only, and off (503) without an API key, with no model call', async () => {
   resetLimits();
@@ -95,7 +124,9 @@ test('host api: the system prompt carries the house rules and is long enough to 
   // Roughly 4 characters per token; caching needs 512+ tokens on Haiku 5.5.
   assert.ok(SYSTEM.length / 4 >= 512, 'system prompt ~' + Math.round(SYSTEM.length / 4) + ' tokens');
   const src = readFileSync(new URL('../pages/api/host.js', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-  assert.doesNotMatch(src, /\/api\/pick|supabase|sb_publishable/i);
+  // No picks, no public key, and the only database call is the shared daily counter (migration 014).
+  assert.doesNotMatch(src, /\/api\/pick|sb_publishable/i);
+  assert.deepEqual([...src.matchAll(/\/rest\/v1\/[\w/]+/g)].map((m) => m[0]), ['/rest/v1/rpc/holm_host_take']);
 });
 
 test('espn ffl: matchups are an additive field, with byes and live points', () => {

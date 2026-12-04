@@ -3,12 +3,13 @@ import { useEffect, useState } from 'react';
 import { PICK_API } from '../lib/clients.mjs';
 import { whoLabel } from '../lib/ident.mjs';
 import { changesFromCurrent, pickChanges } from '../lib/pick-changes.mjs';
+import { sourceWords } from '../lib/commish-pick.mjs';
 
 const when = (iso) => {
   if (!iso) return '';
   try { return new Date(iso).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/Chicago' }) + ' CT'; } catch (e) { return ''; }
 };
-const via = (s) => (s === 'whatsapp' ? 'from the chat' : s === 'web' ? 'on the site' : s ? s : '');
+const via = sourceWords;
 
 /** Week page: who saved what and when, and every edit since. Full edit history needs migration 005
  *  and a working server key; until then it shows each current pick's save time. */
