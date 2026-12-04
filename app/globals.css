@@ -936,3 +936,17 @@ th{letter-spacing:.04em}
 .host__title h2{text-transform:none;letter-spacing:0}
 /* The install banner and Sarge's button shared the bottom-right corner on phones; the banner wins until dismissed. */
 body:has(.a2hs) .host__launch{display:none}
+
+/* Commissioner Picks card: one row per manager, the pick form opens under the row being edited. */
+.cpick{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.cpick__row{border-top:1px solid var(--line);padding:10px 0}
+.cpick__row:first-child{border-top:0}
+.cpick__line{display:grid;grid-template-columns:minmax(0,9rem) minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.cpick__who{font-weight:600;overflow-wrap:anywhere}
+.cpick__pick{display:flex;flex-direction:column;gap:2px;min-width:0;overflow-wrap:anywhere}
+.cpick__form{display:grid;gap:8px;margin-top:10px;padding:12px;background:var(--surface-200);border-radius:var(--radius-sm)}
+.cpick__form .row{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+@media (max-width:719px){
+  .cpick__line{grid-template-columns:minmax(0,1fr) auto}
+  .cpick__pick{grid-column:1 / -1;grid-row:2}
+}
