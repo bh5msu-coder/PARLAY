@@ -8,7 +8,7 @@ import { weeklyLegs } from '../lib/stats.mjs';
 import { toast } from '../lib/clients.mjs';
 import { legToForm, placedTicketPicks } from '../lib/pick-form.mjs';
 import { savedPickText, waShareHref } from '../lib/pick-share.mjs';
-import { HOST_NAME, findGame, findGameByTeam, gameFor, hostBriefing, hostIntro, hostReply, markSeen, shouldAutoOpen } from '../lib/host.mjs';
+import { HOST_NAME, findGame, findGameByTeam, gameFor, hostBriefing, hostFacts, hostIntro, hostReply, markSeen, shouldAutoOpen } from '../lib/host.mjs';
 import { statFromText } from '../lib/prop-lines.mjs';
 
 /** Quick asks. Each one is answered from the store with lib/host.mjs; nothing here calls a model. */
@@ -46,6 +46,9 @@ function briefingFrom(store) {
     clock,
     pickWeek: active,
     lastPlace: s.lastPlace,
+    priorMatchups: s.lastPlace && s.lastPlace.matchups,
+    currentMatchups: s.hostMatchups && s.hostMatchups.week === active ? s.hostMatchups.matchups : null,
+    currentRows: s.hostMatchups && s.hostMatchups.week === active && s.hostMatchups.rows.length ? s.hostMatchups.rows : null,
     currentWeek,
     payers: currentWeek ? store.weekPayers(currentWeek) : [],
     payerNote: currentWeek ? store.weekPayerNote(currentWeek) : '',
@@ -112,6 +115,9 @@ export default function BookingHost() {
     } catch (e) { /* storage blocked: stay closed */ }
   }, [active]);
 
+  // This week's pairings are read only once the panel is open (one cached ESPN read per week).
+  useEffect(() => { if (open && active && store.loadHostMatchups) store.loadHostMatchups(active); }, [open, active, store]);
+
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (e) => { if (e.key === 'Escape') setOpen(false); };
@@ -148,6 +154,15 @@ export default function BookingHost() {
     try { books = await loadBooks(q, games); } catch (e) { books = []; }
     setThinking(false);
     const r = hostReply(q, b, { roster, games, books });
+    // The model is only asked when the built-in answers can't route the question.
+    if (r.intent === 'unknown' && store.askHost) {
+      const id = Date.now() + Math.random();
+      setThread((t) => t.concat([{ from: 'you', lines: [q] }, { from: 'host', lines: ['Checking with the pit boss...'], pending: id }]).slice(-20));
+      store.askHost(q, hostFacts(b)).then((reply) => {
+        setThread((t) => t.map((m) => (m.pending === id ? { from: 'host', lines: reply ? [reply] : r.lines } : m)));
+      });
+      return;
+    }
     const lines = r.leg && r.ok && placed ? [`Week ${active} is already placed, so I can't take a new pick for it.`] : r.lines;
     setThread((t) => t.concat([{ from: 'you', lines: [q] }, { from: 'host', lines, bet: r.bet, leg: r.leg, canSave: !!(r.ok && r.leg && canPick) }]).slice(-20));
   };
