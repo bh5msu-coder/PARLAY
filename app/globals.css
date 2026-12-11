@@ -985,3 +985,40 @@ body:has(.a2hs) .host__launch{display:none}
   .cpick__line{grid-template-columns:minmax(0,1fr) auto}
   .cpick__pick{grid-column:1 / -1;grid-row:2}
 }
+
+/* This Week verdict (2026-12-11). The top of the home page is no longer a boxed card: it is a headline set on the
+ * page like a scoreboard line, with the ticket under it as a tape (.legtape), one slot per leg (one per manager while picks
+ * are open). The tape is the same shape in every phase, so the page reads the same on Tuesday and on Sunday.
+ * The recap lives here when a week is settled, which retires the separate recap card. */
+.verdict{display:flex;flex-direction:column;gap:12px;padding:4px 0 20px;border-bottom:1px solid var(--line)}
+.verdict__meta{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;font-size:13px;line-height:18px;color:var(--ink-muted)}
+.verdict__pill{font:600 13px/17px var(--font-sans);padding:2px 9px;border-radius:var(--radius-pill);border:1px solid var(--line-strong);color:var(--ink)}
+.verdict__pill--open{color:var(--brand);border-color:color-mix(in srgb,var(--brand) 45%,transparent);background:color-mix(in srgb,var(--brand) 14%,transparent)}
+.verdict__pill--live,.verdict__pill--locked{color:var(--accent2);border-color:color-mix(in srgb,var(--accent2) 45%,transparent);background:color-mix(in srgb,var(--accent2) 14%,transparent)}
+.verdict__pill--busted{color:var(--loss);border-color:color-mix(in srgb,var(--loss) 45%,transparent);background:var(--loss-tint)}
+.verdict__pill--cashed{color:var(--win);border-color:color-mix(in srgb,var(--win) 45%,transparent);background:var(--win-tint)}
+.verdict__head{font:700 clamp(40px,6vw,64px)/.95 var(--font-display);letter-spacing:-.005em;color:var(--cream);margin:0;text-wrap:balance}
+.verdict__lines{display:flex;flex-direction:column;gap:4px;max-width:68ch}
+.verdict__lines p{margin:0}
+.verdict__lead{font-size:17px;line-height:25px;color:var(--ink)}
+.verdict__note{font-size:15px;line-height:22px;color:var(--ink-muted)}
+.verdict__actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.legtape{display:flex;flex-direction:column;gap:6px;text-decoration:none;color:var(--ink-muted);padding:6px 0}
+.legtape:hover{color:var(--ink)}
+.legtape__slots{display:flex;gap:4px}
+.legtape__slot{flex:1 1 0;min-width:0;height:12px;border-radius:2px;border:1px solid var(--line-strong);background:transparent}
+.legtape__slot--won{background:var(--win);border-color:var(--win)}
+.legtape__slot--lost{background:var(--loss);border-color:var(--loss)}
+.legtape__slot--live{background:var(--accent2);border-color:var(--accent2)}
+.legtape__slot--push{background:var(--line-strong)}
+.legtape__slot--in{background:var(--ink);border-color:var(--ink)}
+.legtape__slot--waiting{border-color:var(--accent2);border-style:dashed}
+.legtape__text{font:500 13px/18px var(--font-mono)}
+@media (prefers-reduced-motion:no-preference){.legtape__slot--live{animation:legpulse 1.6s ease-in-out infinite}}
+@media (max-width:719px){
+  .verdict{padding-bottom:16px}
+  .verdict__head{font-size:40px}
+  .verdict__lead{font-size:16px;line-height:23px}
+  .verdict__actions .btn{flex:1 1 auto;justify-content:center;min-height:44px}
+  .legtape__slots{gap:3px}
+}
