@@ -1,6 +1,5 @@
 'use client';
 import { useEffect, useRef } from 'react';
-import Link from 'next/link';
 import { weekShareText } from '../lib/share-card.mjs';
 import { useLeague } from './LeagueProvider';
 import { Page } from './Topbar';
@@ -28,28 +27,6 @@ import QuickPick from './QuickPick';
 
 const TONE = { won: 'win', lost: 'loss', live: 'live', push: 'push' };
 
-/** Recap of a settled week (busted or cashed). Open or unrecorded weeks get no recap. */
-function RecapCard({ week, state }) {
-  const t = weeklyTickets([week], state.graded)[0];
-  const legs = weeklyLegs([week], state.graded);
-  const r = buildRecap(Object.assign({}, t, { legs }), 'recorded results');
-  if (!r.settled) return null;
-  const share = () => window.open('https://wa.me/?text=' + encodeURIComponent(r.text + '\n\nHolm chat: ' + (state.config.chat || DEFAULT_CHAT_URL)), '_blank');
-  const copy = async () => { try { await navigator.clipboard.writeText(r.text); toast('Recap copied'); } catch (e) { toast('Copy failed'); } };
-  return (
-    <section className="card">
-      <div className="card__head"><h2>{r.title}</h2><span className="sub">From recorded results</span></div>
-      <div className="card__body">
-        <p className="recap">{r.text}</p>
-        <div className="inline">
-          <button className="btn btn--secondary btn--sm" type="button" onClick={share}>Share to WhatsApp</button>
-          <button className="btn btn--ghost btn--sm" type="button" onClick={copy}>Copy</button>
-        </div>
-      </div>
-    </section>
-  );
-}
-
 /** Names for a sentence: "A, B and C", or the first four and "+N more". */
 function nameList(names) {
   const shown = names.slice(0, 4).map((x) => whoLabel(x));
@@ -64,8 +41,9 @@ function myName(state) {
   return who ? ident.canonical(who) : '';
 }
 
-/** One card that answers: what week is it, am I in, what happens next. Open, locked and settled each get their own copy. */
-function ThisWeekCard({ store, week, pending, s, payers, need, hold }) {
+/** The top of This Week: one unboxed verdict that answers what week it is, how the ticket stands and what happens next.
+ *  The tape under the headline is the ticket itself, one slot per leg (or per manager while picks are open). */
+function Verdict({ store, week, pending, s, payers, need, hold, graded, recap }) {
   const { state } = store;
   const clock = state.nfl && state.nfl.active === week.week ? state.nfl : null;
   const pickOpen = pending && state.pick.week === week.week;
@@ -80,62 +58,84 @@ function ThisWeekCard({ store, week, pending, s, payers, need, hold }) {
   const payLine = payers.length > 1
     ? `${payers.map((x) => whoLabel(x)).join(' and ')} split the ${fmtMoney(stake)}`
     : payers.length ? `${whoLabel(payers[0])} pays the ${fmtMoney(stake)}` : `${fmtMoney(stake)} stake · payer not set yet`;
+  const legCount = (week.legs || []).length;
 
-  let phase; let pill; let sub; let head; let line; let cta;
+  let phase; let pill; let head; let lines; let tape = null;
   if (s && (s.state === 'busted' || s.state === 'cashed')) {
-    phase = 'settled';
+    phase = s.state;
     pill = s.state === 'cashed' ? 'Cashed' : 'Busted';
-    sub = s.state === 'cashed' ? `${s.won} of ${s.total} hit` : `${s.won} of ${s.total} hit · killed by ${s.killers.map((k) => whoLabel(k)).join(', ')}`;
-    head = s.state === 'cashed' ? 'IT CASHED.' : 'BUSTED.';
-    line = clock ? `${payLine} · next week opens when the last game is final` : payLine;
-    cta = { href: '#legs', text: 'See the legs' };
+    head = s.state === 'cashed' ? `It cashed. ${s.won} of ${s.total}.` : `Busted. ${s.won} of ${s.total} hit.`;
+    const lostBy = (graded || []).filter((g) => g.state === 'lost').map((g) => whoLabel(g.leg.who));
+    const joined = lostBy.length > 1 ? lostBy.slice(0, -1).join(', ') + ' and ' + lostBy[lostBy.length - 1] : lostBy.join('');
+    lines = [s.state === 'cashed' ? 'Every leg came through.' : `Missed: ${joined || s.killers.map((k) => whoLabel(k)).join(', ')}.`,
+      clock ? `${payLine}. Next week opens when the last game is final.` : `${payLine}.`];
   } else if (!pending && hold && !(s && s.live) && !(clock && clock.snapshot && !clock.snapshot.allFinal)) {
     phase = 'settled';
     pill = 'Not recorded';
-    sub = 'No result was entered for this ticket';
-    head = 'RESULT NOT RECORDED.';
-    line = `${payLine} · ${(week.legs || []).length} legs`;
-    cta = { href: '#legs', text: 'See the legs' };
+    head = 'Result not recorded.';
+    lines = ['No result was entered for this ticket.', `${payLine} · ${legCount} legs.`];
   } else if (!pending) {
-    phase = 'locked';
+    phase = s && s.live ? 'live' : 'locked';
     pill = s && s.live ? 'Live' : 'Locked';
-    sub = s && !hold ? `${s.won} of ${s.total} hit · ${s.live} live · ${s.pending} to play` : hold ? 'Games still to play · results not graded yet' : 'Loading scores';
-    head = s && s.lost ? 'STILL SWEATING.' : 'TICKET IS IN.';
-    line = `${payLine} · ${(week.legs || []).length} legs`;
-    cta = { href: '#legs', text: 'Watch the legs' };
+    head = s && !hold ? (s.won + s.lost ? `${s.won} of ${s.total} hit.` : 'Ticket is in.') : 'Ticket is in.';
+    lines = [s && !hold ? [s.live ? `${s.live} live` : '', s.pending ? `${s.pending} to play` : ''].filter(Boolean).join(' · ') || 'Every leg is graded.' : hold ? 'Games still to play. Results not graded yet.' : 'Loading scores.',
+      `${payLine} · ${legCount} legs.`];
   } else {
     phase = 'open';
     pill = 'Picks open';
-    sub = clock && clock.firstKickLabel ? `Locks at first kick · ${clock.firstKickLabel}` : 'Locks at kickoff';
     const inCount = Math.max(0, need - missing.length);
-    if (me && mine) head = 'YOU’RE IN.';
-    else if (me) head = 'YOU’RE NOT IN YET.';
-    else head = `${inCount} OF ${need} PICKS IN.`;
-    line = [payLine, missing.length ? `Still need ${nameList(missing)}` : 'Every pick is in'].join(' · ');
-    cta = { href: '#pick', text: mine ? 'Change my pick' : 'Make my pick' };
+    if (me && mine) head = 'You\u2019re in.';
+    else if (me) head = 'You\u2019re not in yet.';
+    else head = `${inCount} of ${need} picks in.`;
+    lines = [clock && clock.firstKickLabel ? `Locks at first kick, ${clock.firstKickLabel}.` : 'Locks at kickoff.',
+      [payLine, missing.length ? `Still need ${nameList(missing)}` : ''].filter(Boolean).join(' · ') + '.'];
+    if (mine) lines.unshift(`Your pick: ${(mine.leg && mine.leg.label) || 'saved'}.`);
   }
 
+  if (phase === 'open' && pickOpen) {
+    const roster = (state.config.roster || []).map((n) => ident.canonical(n));
+    if (roster.length) tape = roster.map((n) => ({ who: n, k: pickedSet.has(n) ? 'in' : 'waiting' }));
+  } else if (graded && graded.length && !sweatOn(graded)) {
+    const d = legDotsSummary(graded);
+    tape = graded.map((g, i) => ({ who: g.leg.who, k: d.dots[i] }));
+  }
+  const tapeText = phase === 'open'
+    ? [`${tape ? tape.filter((t) => t.k === 'in').length : 0} in`, missing.length ? `${missing.length} waiting` : ''].filter(Boolean).join(' · ')
+    : tape ? (() => { const d = legDotsSummary(graded); return [`${d.won} hit`, d.lost ? `${d.lost} lost` : '', d.live ? `${d.live} live` : '', d.open ? `${d.open} to play` : ''].filter(Boolean).join(' · '); })() : '';
+  const KN = { won: 'hit', lost: 'lost', live: 'live', push: 'push', open: 'to play', in: 'pick in', waiting: 'waiting' };
+
+  const share = () => {
+    const url = window.location.origin + '/week';
+    const text = recap && recap.settled
+      ? recap.text + '\n\nHolm chat: ' + (state.config.chat || DEFAULT_CHAT_URL)
+      : weekShareText({ week: week.week, status: phase === 'open' ? `${pill} · ${lines[lines.length - 1]}` : `${head} ${lines[0]}`, odds: phase === 'open' ? '' : week.odds, url });
+    window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+  };
+  const copy = async () => { try { await navigator.clipboard.writeText(recap.text); toast('Recap copied'); } catch (e) { toast('Copy failed'); } };
+
   return (
-    <section className={'card thisweek thisweek--' + phase} aria-label="This week">
-      <div className="thisweek__top">
-        <span className="label">{clock ? `This week’s parlay · Week ${week.week}` : `Week ${week.week} parlay`}</span>
-        <span className={'thisweek__pill thisweek__pill--' + phase}>{pill}</span>
+    <section className={'verdict verdict--' + phase} aria-label="This week">
+      <div className="verdict__meta">
+        {phase === 'busted' || phase === 'cashed' ? null : <span className={'verdict__pill verdict__pill--' + phase}>{pill}</span>}
+        <span>{[clock ? 'This week' : null, `Week ${week.week}`, week.book || null, week.odds && phase !== 'open' ? fmtOdds(week.odds) : null].filter(Boolean).join(' · ')}</span>
       </div>
-      <span className="small muted">{sub}</span>
-      <h2 className="thisweek__head">{head}</h2>
-      {mine ? <span className="small">{`Your pick: ${(mine.leg && mine.leg.label) || 'saved'}`}</span> : null}
-      <span className="small">{line}</span>
-      <div className="inline">
+      <h2 className="verdict__head">{head}</h2>
+      {tape ? (
+        <a className="legtape" href={phase === 'open' ? '#pick' : '#legs'} aria-label={`${phase === 'open' ? 'Picks' : 'Legs'}: ${tapeText}`}>
+          <span className="legtape__slots">{tape.map((t, i) => <span key={i} className={'legtape__slot legtape__slot--' + t.k} data-who={whoLabel(t.who)} title={`${whoLabel(t.who)}: ${KN[t.k] || t.k}`} />)}</span>
+          <span className="legtape__text">{tapeText}</span>
+        </a>
+      ) : null}
+      <div className="verdict__lines">{lines.filter(Boolean).map((l, i) => <p key={i} className={i === 0 ? 'verdict__lead' : 'verdict__note'}>{l}</p>)}</div>
+      <div className="verdict__actions">
         {phase === 'open' ? (
-          <button className="btn btn--primary" type="button" onClick={() => {
+          <button className="btn btn--cta" type="button" onClick={() => {
             state.pick.boardOpen = true; store.emit();
             setTimeout(() => { const el = document.getElementById('pick'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 0);
-          }}>{cta.text}</button>
-        ) : <Link className="btn btn--primary" href={cta.href}>{cta.text}</Link>}
-        <button className="btn btn--ghost" type="button" onClick={() => {
-          const url = window.location.origin + '/week';
-          window.open('https://wa.me/?text=' + encodeURIComponent(weekShareText({ week: week.week, status: phase === 'open' ? `${pill} · ${line}` : sub, odds: phase === 'open' ? '' : week.odds, url })), '_blank');
-        }}>Share to WhatsApp</button>
+          }}>{mine ? 'Change my pick' : 'Make my pick'}</button>
+        ) : null}
+        <button className={'btn ' + (phase === 'open' ? 'btn--ghost' : 'btn--secondary')} type="button" onClick={share}>{recap && recap.settled ? 'Share recap' : 'Share to WhatsApp'}</button>
+        {recap && recap.settled ? <button className="btn btn--ghost" type="button" onClick={copy}>Copy</button> : null}
       </div>
     </section>
   );
@@ -230,18 +230,6 @@ export function legDotsSummary(graded, now = Date.now()) {
   return { dots, won: count('won'), lost: count('lost'), live: count('live'), open: count('open'), next: next || null };
 }
 
-function LegDots({ graded }) {
-  const d = legDotsSummary(graded);
-  const parts = [`${d.won} hit`, d.lost ? `${d.lost} lost` : '', d.live ? `${d.live} live` : '', d.open ? `${d.open} to play` : ''].filter(Boolean);
-  const nextLabel = d.next ? 'next ' + new Date(d.next).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) + ' ET' : '';
-  return (
-    <a className="legdots" href="#legs" aria-label={`Legs: ${parts.join(', ')}`}>
-      <span className="legdots__row">{d.dots.map((k, i) => <span key={i} className={'legdot legdot--' + k} />)}</span>
-      <span className="legdots__text">{parts.join(' · ')}{nextLabel ? ` · ${nextLabel}` : ''}</span>
-    </a>
-  );
-}
-
 function WeekTabs({ store }) {
   const { state } = store;
   const ref = useRef(null);
@@ -291,6 +279,11 @@ export default function WeekView() {
   else if (hold) statusEl = <span className="status status--unknown">{`Unknown · ${s.pending} of ${s.total} not graded`}</span>;
   else statusEl = <span className={'status status--' + (s.live ? 'live' : 'pending')}>{`${s.state === 'live' ? 'Live' : 'Open'} · ${s.won} of ${s.total} hit`}</span>;
   const gradeNote = gr && gr.fetchedAt ? 'Updated ' + new Date(gr.fetchedAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : hold ? 'Results not recorded' : gr && gr.fromLock ? 'Recorded result' : '';
+
+  // Settled weeks carry their recap in the verdict (and its share), from recorded results only.
+  const recap = s && (s.state === 'busted' || s.state === 'cashed')
+    ? buildRecap(Object.assign({}, weeklyTickets([week], state.graded)[0], { legs: weeklyLegs([week], state.graded) }), 'recorded results')
+    : null;
 
   // legs, with same-game parlays grouped under a header row
   const dead = s && s.state === 'busted';
@@ -344,9 +337,9 @@ export default function WeekView() {
       {kick ? <p className="rules rules--warn">{kick}</p> : null}
       {state.weeksError ? <p className="rules rules--warn">{'Couldn\u2019t refresh the weeks just now, so this is the last copy loaded. ' + state.weeksError}</p> : null}
 
-      {pending ? null : sweatOn(graded) ? <SweatBar graded={graded} /> : <LegDots graded={graded} />}
+      <Verdict store={store} week={week} pending={pending} s={s} payers={payers} need={participants} hold={hold} graded={pending ? null : graded} recap={recap} />
 
-      <ThisWeekCard store={store} week={week} pending={pending} s={s} payers={payers} need={participants} hold={hold} />
+      {pending ? null : <SweatBar graded={graded} />}
 
       {pending && state.pick.week === week.week ? <QuickPick /> : null}
 
@@ -373,11 +366,7 @@ export default function WeekView() {
 
       {pending ? (
         <p className="muted small">{`${store.weekPayerNote(week)} · Season parlays ${seasonRecord(state.weeks, state.graded)} (cashed – busted)`}</p>
-      ) : (
-        <>
-        <RecapCard week={week} state={state} />
-        </>
-      )}
+      ) : null}
     </Page>
   );
 }
