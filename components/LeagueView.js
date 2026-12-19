@@ -377,8 +377,8 @@ export default function LeagueView() {
       {panel('parlay', <>
       {ready ? (
         <Achievements groups={[
-          ...(history ? [{ title: 'Season so far', source: 'parlay-history.json', legs: historyLegs(history) }] : []),
-          { title: 'Weekly record', source: 'league database', legs: weeklyLegs(state.weeks, state.graded) },
+          { title: 'This season', source: 'league database', legs: weeklyLegs(state.weeks, state.graded) },
+          ...(history ? [{ title: 'Old history file (Wks 2–8)', source: 'parlay-history.json', legs: historyLegs(history) }] : []),
         ]} />) : <section className="card skel" aria-busy="true"><div className="skel__bar" /><div className="skel__bar skel__bar--short" /></section>}
       <div className="inline lpanel__links">
         <Link className="btn btn--cta" href="/pick">Make your pick</Link>

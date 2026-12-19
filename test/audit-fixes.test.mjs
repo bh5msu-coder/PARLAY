@@ -18,3 +18,13 @@ test('propLine leaves half-point lines, unders and plain whole numbers alone', (
   assert.equal(propLine({ label: 'Nix 1+ Int', line: 1, side: 'under' }), 1);
   assert.equal(propLine({ label: 'Mahomes 2.1+ odd', line: 1 }), 1);
 });
+
+import { computeAchievements } from '../lib/achievements.mjs';
+test('worst cold run names its weeks and the current run, so a past streak does not read as current', () => {
+  const L = (week, status) => ({ who: 'Brad Holm', week, status, type: 'ml' });
+  const legs = [L(4, 'lost'), L(5, 'lost'), L(6, 'lost'), L(7, 'lost'), L(8, 'won'), L(12, 'lost'), L(14, 'won')];
+  const cold = computeAchievements(legs, 'league database').find((b) => b.id === 'cold-streak');
+  assert.equal(cold.name, 'Worst cold run');
+  assert.equal(cold.detail, '4 straight losing picks');
+  assert.deepEqual(cold.runs, [{ who: 'Brad Holm', from: 4, to: 7, now: 'W1' }]);
+});
