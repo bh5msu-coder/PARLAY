@@ -55,8 +55,8 @@ export default function StatsView() {
       {seg === 'awards' ? (
         ready ? (
           <Achievements groups={[
-            ...(history ? [{ title: 'Season so far', source: 'parlay-history.json', legs: historyLegs(history) }] : []),
-            { title: 'Weekly record', source: 'league database', legs: weeklyLegs(state.weeks, state.graded) },
+            { title: 'This season', source: 'league database', legs: weeklyLegs(state.weeks, state.graded) },
+            ...(history ? [{ title: 'Old history file (Wks 2–8)', source: 'parlay-history.json', legs: historyLegs(history) }] : []),
           ]} />
         ) : <PageSkeleton kind="stats" label="Loading awards" />
       ) : null}

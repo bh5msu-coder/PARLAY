@@ -28,6 +28,8 @@ export default function Achievements({ groups }) {
               <div className="badge__name">{b.name}</div>
               <div className="badge__who">{b.who.map((w) => whoLabel(w)).join(', ')}</div>
               <div className="badge__detail">{b.detail} {b.smallSample ? <SmallSample n={b.n} /> : null}</div>
+              {b.runs ? b.runs.map((r) => (
+                <div key={r.who} className="badge__detail muted">{`${whoLabel(r.who)}: ${r.from === r.to ? 'Wk ' + r.from : 'Wks ' + r.from + '–' + r.to} · now ${r.now}`}</div>)) : null}
             </article>))}</div>
         ) : <p className="muted">No badges yet.</p>}
         <p className="muted badges__note">Decided picks only.</p>
