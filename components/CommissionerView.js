@@ -4,6 +4,7 @@ import { useLeague } from './LeagueProvider';
 import { Page } from './Topbar';
 import { ident } from '../lib/ident.mjs';
 import { uniq } from '../lib/format.mjs';
+import { isParlayWeek, LAST_PARLAY_WEEK, SEASON_OVER_TEXT } from '../lib/parlay-season.mjs';
 import { blankLeg, newWeek, nextUnusedWeek, openPickWeek, STAT_OPTS } from '../lib/pick-form.mjs';
 import { SEASON, toast } from '../lib/clients.mjs';
 import { matchSlip, parseSlip, slipEvidence } from '../lib/import/slip.mjs';
@@ -228,7 +229,7 @@ function WeekEditor({ store }) {
   };
   // Open on the current week (the one taking picks), not the last saved one. If it has no ticket yet,
   // start a new one for it.
-  const current = openPickWeek(state.weeks, state.nfl);
+  const current = openPickWeek(state.weeks, state.nfl) || LAST_PARLAY_WEEK;
   if (!state.admin.editing) {
     const saved = state.weeks.find((w) => w.week === current);
     state.admin.editing = saved ? clone(saved) : fillAutoPayer(newWeek(current));
@@ -260,6 +261,7 @@ function WeekEditor({ store }) {
   for (const k of Object.keys(groups)) if (!ids.includes(k)) delete groups[k];
 
   const save = async (lock) => {
+    if (!isParlayWeek(wk.week)) { toast(SEASON_OVER_TEXT); return; }
     try {
       const payload = clone(wk);
       delete payload.__rev;
@@ -315,7 +317,7 @@ function WeekEditor({ store }) {
           <label className="field"><span className="field__label">Week</span>
             <select value={isSaved ? String(wk.week) : 'new'} onChange={(e) => pickWeek(e.target.value)}>
               {state.weeks.slice().sort((a, b) => b.week - a.week).map((w) => <option key={w.week} value={String(w.week)}>{'Week ' + w.week + (w.week === current ? ' (current)' : '')}</option>)}
-              <option value="new">{isSaved ? '+ New week' : `Week ${wk.week} (new)`}</option>
+              {isSaved && !defaultNew ? null : <option value="new">{isSaved ? '+ New week' : `Week ${wk.week} (new)`}</option>}
             </select>
           </label>
           <label className="field"><span className="field__label">Week number</span><Bound obj={wk} k="week" num /></label>

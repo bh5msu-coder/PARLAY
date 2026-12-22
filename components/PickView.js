@@ -6,6 +6,7 @@ import RulesCard from './RulesCard';
 import { ident, whoLabel } from '../lib/ident.mjs';
 import { assembleTicket, slipText, validatePick } from '../lib/ticket.mjs';
 import { formToLeg, openPickWeek, placedTicketPicks, STAT_OPTS } from '../lib/pick-form.mjs';
+import { LAST_PARLAY_WEEK, SEASON_OVER_TEXT } from '../lib/parlay-season.mjs';
 import { PICK_API, toast } from '../lib/clients.mjs';
 import { rule } from '../lib/rules.mjs';
 import LineBoard from './LineBoard';
@@ -49,6 +50,17 @@ export default function PickView() {
   if (!state.ready) return <Page title="This week’s picks" skeleton="pick" />;
   const week = state.pick.week || openPickWeek(state.weeks, state.nfl);
   state.pick.week = week;
+  if (!week) {
+    return (
+      <Page title="Picks are closed" sub="Regular season is over">
+        <section className="card"><div className="card__body">
+          <p>{SEASON_OVER_TEXT}</p>
+          <div className="inline"><Link className="btn btn--primary" href="/standings">See final standings</Link>
+            <Link className="btn btn--secondary" href="/week">{`Open Week ${LAST_PARLAY_WEEK}`}</Link></div>
+        </div></section>
+      </Page>
+    );
+  }
   const roster = ident.parlayRoster();
   const f = state.pick.form;
   const record = state.weeks.find((w) => w.week === week) || {};

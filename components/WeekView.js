@@ -25,6 +25,7 @@ import PickChanges from './PickChanges';
 import TicketImageButton from './TicketImageButton';
 import { sweatOn } from '../lib/sweat.mjs';
 import QuickPick from './QuickPick';
+import { parlaySeasonOver, SEASON_OVER_TEXT } from '../lib/parlay-season.mjs';
 
 const TONE = { won: 'win', lost: 'loss', live: 'live', push: 'push' };
 
@@ -336,6 +337,7 @@ export default function WeekView() {
       <WeekTabs store={store} />
       <ScoreNotice notice={scoreNotice(state.graded, { week: week.week, scope: 'week' })} onRetry={() => store.refreshScores(true)} />
       {kick ? <p className="rules rules--warn">{kick}</p> : null}
+      {parlaySeasonOver(state.nfl) ? <p className="rules rules--info">{SEASON_OVER_TEXT}</p> : null}
       {state.weeksError ? <p className="rules rules--warn">{'Couldn\u2019t refresh the weeks just now, so this is the last copy loaded. ' + state.weeksError}</p> : null}
 
       <Verdict store={store} week={week} pending={pending} s={s} payers={payers} need={participants} hold={hold} graded={pending ? null : graded} recap={recap} />

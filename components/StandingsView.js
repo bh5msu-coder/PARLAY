@@ -1,4 +1,5 @@
 'use client';
+import { parlaySeasonOver } from '../lib/parlay-season.mjs';
 import Link from 'next/link';
 import { useLeague } from './LeagueProvider';
 import { Page } from './Topbar';
@@ -59,6 +60,7 @@ export function ParlayExtras({ weeks, graded }) {
   );
 }
 
+/** Standings: regular-season weeks only (lib/parlay-season.mjs). */
 export default function StandingsView() {
   const store = useLeague();
   const { state } = store;
@@ -77,6 +79,7 @@ export default function StandingsView() {
   const totals = ticketTotals(tickets);
   const killersByWeek = Object.fromEntries(weeks.map((w) => [w.week, (graded[w.week] && graded[w.week].summary.killers) || []]));
   const current = weeks.length ? weeks[weeks.length - 1] : null;
+  const over = parlaySeasonOver(state.nfl);
   const owing = current ? store.weekPayers(current) : [];
   const { legs: totLegs, hit: totHit } = leagueLegTally(weeks, graded);
   const payers = {};
@@ -89,7 +92,7 @@ export default function StandingsView() {
       <ScoreNotice notice={scoreNotice(graded, { weeks: weeks.map((w) => w.week) })} onRetry={() => store.refreshScores(true)} />
       <section className="stats">
         <div className="card stat"><span className="label">Winnings</span><span className="stat__value">{fmtMoney(totals.payouts)}</span><span className="stat__delta">{`${totals.cashed} cashed · ${settled.length} of ${weeks.length} parlays settled`}</span></div>
-        <div className="card stat"><span className="label">Owes this week</span><span className="stat__value" style={{ font: '600 26px/40px var(--font-display)', letterSpacing: 0 }}>{owing.length ? owing.map((p) => whoLabel(p)).join(' + ') : <span className="muted">Not set</span>}</span><span className="stat__delta">{current ? `Week ${current.week} · ${fmtMoney(current.stake || 10)} · settled on the side` : ''}</span></div>
+        <div className="card stat"><span className="label">{over ? 'Last payer' : 'Owes this week'}</span><span className="stat__value" style={{ font: '600 26px/40px var(--font-display)', letterSpacing: 0 }}>{owing.length ? owing.map((p) => whoLabel(p)).join(' + ') : <span className="muted">Not set</span>}</span><span className="stat__delta">{current ? `Week ${current.week} · ${fmtMoney(current.stake || 10)} · settled on the side` : ''}</span></div>
         <div className="card stat"><span className="label">League leg hit rate <InfoTip k="hitRate" label="hit rate" /></span><span className="stat__value">{pct(totHit, totLegs)}</span><span className="stat__delta">{`${totHit} of ${totLegs} settled legs`} <SmallSample n={totLegs} /></span></div>
         <div className="card stat"><span className="label">Most frequent payer</span><span className="stat__value" style={{ font: '600 26px/40px var(--font-display)', letterSpacing: 0 }}>{topPayer ? whoLabel(topPayer[0]) : '–'}</span><span className="stat__delta">{topPayer ? `Paid ${topPayer[1]} of ${weeks.length}` : ''}</span></div>
       </section>

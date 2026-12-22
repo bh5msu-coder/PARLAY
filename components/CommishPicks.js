@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { ident, whoLabel } from '../lib/ident.mjs';
+import { isParlayWeek, LAST_PARLAY_WEEK } from '../lib/parlay-season.mjs';
 import { blankPickForm, formToLeg, legToForm, openPickWeek, STAT_OPTS } from '../lib/pick-form.mjs';
 import { validatePick } from '../lib/ticket.mjs';
 import { PICK_API, toast } from '../lib/clients.mjs';
@@ -75,7 +76,7 @@ export default function CommishPicks({ store, onTicket }) {
   const { state } = store;
   // The current week: the one taking picks now (ESPN's active week), never the last finished one.
   const openWeek = openPickWeek(state.weeks, state.nfl);
-  const [week, setWeek] = useState(openWeek);
+  const [week, setWeek] = useState(openWeek || LAST_PARLAY_WEEK);
   const [rows, setRows] = useState(null);
   const [err, setErr] = useState('');
   const [form, setForm] = useState(null);
@@ -99,7 +100,7 @@ export default function CommishPicks({ store, onTicket }) {
   const list = commishPickRows(roster, rows || [], (n) => ident.canonical(n));
   const have = list.filter((p) => p.label).length;
   const firstMissing = list.find((p) => !p.label) || null;
-  const weeks = Array.from(new Set(state.weeks.map((w) => w.week).filter((n) => n > 0).concat([openWeek]))).sort((a, b) => b - a);
+  const weeks = Array.from(new Set(state.weeks.map((w) => w.week).concat([openWeek]).filter(isParlayWeek))).sort((a, b) => b - a);
 
   const edit = (p) => {
     const base = p.row ? legToForm(p.row.leg, p.who) : blankPickForm(p.who);

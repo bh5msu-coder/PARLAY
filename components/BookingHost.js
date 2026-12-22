@@ -132,7 +132,7 @@ export default function BookingHost() {
   const b = briefingFrom(store);
   const roster = ident.parlayRoster();
   const placed = active ? placedTicketPicks(store.weekRecord(active)).length > 0 : false;
-  const canPick = !!b.you && roster.includes(b.you) && !placed;
+  const canPick = !!b.you && roster.includes(b.you) && !placed && !b.seasonOver;
   /** DraftKings prop lines for the games a typed prop could mean: the game it names, else every game not yet
    *  started (so "Burrow over 0.5 INT" works without the teams). Read only when the text names a prop stat. */
   const loadBooks = async (q, games) => {
@@ -227,17 +227,17 @@ export default function BookingHost() {
           {b.you ? (
             <div className="host__chips">
               {canPick ? <button type="button" className="btn btn--cta btn--sm" onClick={() => { say(['Type your bet below, like "Bills -3.5", "Bills spread", "NO at CIN over", "Chiefs ML" or "Burrow over 0.5 INT". Leave the number off and I use the current DraftKings line. I\u2019ll read it back before anything is saved.']); if (inputRef.current) inputRef.current.focus(); }}>Make my pick</button> : null}
-              {CHIPS.map(([label, q]) => <button key={label} type="button" className="btn btn--secondary btn--sm" onClick={() => ask(q)}>{label}</button>)}
+              {CHIPS.filter(([label]) => !(b.seasonOver && ['Do I owe?', 'Pick due?'].includes(label))).map(([label, q]) => <button key={label} type="button" className="btn btn--secondary btn--sm" onClick={() => ask(q)}>{label}</button>)}
 
             </div>
           ) : null}
           <form className="host__form" onSubmit={submit}>
             <label className="sr-only" htmlFor="host-input">Ask the host</label>
             <input id="host-input" ref={inputRef} value={input} onChange={(e) => setInput(e.target.value)} maxLength={200}
-              placeholder="Type a bet (Bills spread, Burrow over 0.5 INT) or ask" autoComplete="off" />
+              placeholder={b.seasonOver ? 'Ask about scores, streaks or matchups' : 'Type a bet (Bills spread, Burrow over 0.5 INT) or ask'} autoComplete="off" />
             <button type="submit" className="btn btn--primary btn--sm" disabled={thinking}>Send</button>
           </form>
-          <p className="host__fine host__foot">A pick is saved only when you tap Save pick. I never place a wager; a person places the ticket.</p>
+          {b.seasonOver ? null : <p className="host__fine host__foot">A pick is saved only when you tap Save pick. I never place a wager; a person places the ticket.</p>}
         </section>
       ) : null}
     </>
