@@ -19,6 +19,7 @@ import Achievements from './Achievements';
 import { cachedHistory, historyLegs, loadHistory } from '../lib/history.mjs';
 import { weeklyLegs } from '../lib/stats.mjs';
 import { heroFacts } from '../lib/hero.mjs';
+import { parlaySeasonOver, SEASON_OVER_TEXT } from '../lib/parlay-season.mjs';
 import { deriveTicket } from '../lib/model.mjs';
 import { allTimeCareers, loreHeadlines, pfOutliers } from '../lib/lore-summary.mjs';
 
@@ -36,6 +37,7 @@ function LeagueHero({ store }) {
   const { shares } = settleWeek(week.week, week.stake || 10, payers, week.contributions || state.payments.filter((p) => p.week === week.week));
   const legs = g && g.graded ? g.graded : [];
   // Picks still coming in for this week: who has not saved one yet.
+  const over = parlaySeasonOver(state.nfl);
   const pickWeek = state.pick && state.pick.week === week.week;
   const missing = f.wantsPicks && pickWeek && !legs.length
     ? missingPickers(ident.parlayRoster(), (state.pick.rows || []).map((p) => ({ who: ident.canonical(p.who) })))
@@ -47,6 +49,7 @@ function LeagueHero({ store }) {
         <span className="label">{`Week ${week.week} parlay`}</span>
         <span className="hero__state">{f.label}</span>
         <span className="hero__line">{f.line}</span>
+        {over ? <span className="muted small">{SEASON_OVER_TEXT}</span> : null}
         {f.segments.length ? (
           <div className="hero__bar" role="img" aria-label={f.line}>{f.segments.map(([k, c]) => (
             <span key={k} className={'hero__seg hero__seg--' + k} style={{ flexGrow: c }} />))}</div>) : null}
@@ -55,7 +58,7 @@ function LeagueHero({ store }) {
         {shares.length ? <span className="paychips">{shares.map((p) => <span key={p.who} className={'pill ' + (p.open ? 'pill--open' : 'pill--paid')}>{`${whoLabel(p.who)} · ${p.open ? fmtMoney(p.open) + ' open' : 'funded'}`}</span>)}</span> : null}
         <div className="hero__ctas">
           {f.wantsPicks ? <Link className="btn btn--cta" href="/pick">Make your pick</Link> : null}
-          <Link className={'btn ' + (f.wantsPicks ? 'btn--secondary' : 'btn--primary')} href="/week">Open this week</Link>
+          <Link className={'btn ' + (f.wantsPicks ? 'btn--secondary' : 'btn--primary')} href="/week">{over ? `Open Week ${week.week}` : 'Open this week'}</Link>
           <NudgeButton className="hero__nudge" week={week.week} missing={missing} kick={kick} />
         </div>
         {missing.length ? <span className="muted hero__missing">{`${ident.parlayRoster().length - missing.length} of ${ident.parlayRoster().length} picks in`}</span> : null}

@@ -10,6 +10,7 @@ import { commitPayload, frozenWeek } from '../../lib/commit.mjs';
 import { weekToRows } from '../../lib/week-rows.mjs';
 import { loadDbWeek } from '../../lib/db-weeks.mjs';
 import { commishLegSource, pickSourceColumn } from '../../lib/commish-pick.mjs';
+import { isParlayWeek, SEASON_OVER_TEXT } from '../../lib/parlay-season.mjs';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://ivucfpduvaiyxjcqbsqa.supabase.co';
 const SUPABASE_KEY = process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_KEY || 'sb_publishable_l8oekCrp1RalXOZBZjtTNQ_LmR6x-8D';
@@ -163,6 +164,7 @@ export default async function handler(req, res) {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
     const wk = Number(body.week);
     if (!wk) { json(res, 400, { error: 'week required' }); return; }
+    if (!isParlayWeek(wk)) { json(res, 409, { error: SEASON_OVER_TEXT, seasonOver: true }); return; }
 
     const roster = PARLAY_11;
     // A commissioner save adds or changes any manager's pick. It needs the passphrase, and it is
