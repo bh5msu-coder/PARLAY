@@ -6,17 +6,17 @@
   --ink:#f2f5f8;--ink-muted:#9aa6b4;--brand:#2ee66b;--on-brand:#04140a;--accent2:#ff8a2a;--focus:var(--accent2);
   --cta:#ff7a1a;--on-cta:#1a0c00;
   --cream:#ffffff;--eyebrow:#b9c4d0;--teal-deep:#19b354;--rule:#ff7a1a;
-  --win:#34d8b0;--win-tint:#0f2e29;--loss:#e5484d;--loss-tint:#2e1416;--pending:#6ea8ff;--push:var(--ink-muted);
+  --win:#34d8b0;--win-tint:#0f2e29;--loss:#f0595e;--loss-tint:#2e1416;--pending:#6ea8ff;--push:var(--ink-muted);
   --font-display:var(--f-display),"Barlow Condensed","Arial Narrow",sans-serif;--font-sans:var(--f-sans),"Barlow",system-ui,sans-serif;--font-mono:var(--f-mono),"IBM Plex Mono",ui-monospace,monospace;
   --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--space-8:32px;
   --radius-sm:4px;--radius-md:8px;--radius-pill:999px;
 }
 :root[data-theme="light"]{
   --surface-0:#f2f1ef;--surface-100:#ffffff;--surface-200:#e9eaec;--line:#d5d8dc;--line-strong:#7c8896;
-  --ink:#0b1622;--ink-muted:#4d5968;--brand:#0a7d38;--on-brand:#ffffff;--accent2:#b84a00;--focus:#b84a00;
+  --ink:#0b1622;--ink-muted:#4d5968;--brand:#086a2f;--on-brand:#ffffff;--accent2:#a34100;--focus:#a34100;
   --cta:#c2410c;--on-cta:#ffffff;
-  --cream:#0b1622;--eyebrow:#4d5968;--teal-deep:#0a7d38;--rule:#e8590c;
-  --win:#087a4d;--win-tint:#e2f5ec;--loss:#c8322d;--loss-tint:#fbe5e4;--pending:#2b6cd9;
+  --cream:#0b1622;--eyebrow:#4d5968;--teal-deep:#086a2f;--rule:#e8590c;
+  --win:#076c44;--win-tint:#e2f5ec;--loss:#b82a26;--loss-tint:#fbe5e4;--pending:#2257b5;
 }
 *{box-sizing:border-box}
 html{color-scheme:dark}
@@ -192,7 +192,7 @@ tr.me .rank{color:var(--brand)}
 /* forms */
 .form{display:grid;gap:12px}
 .field{display:flex;flex-direction:column;gap:4px;min-width:0}
-.field label{font:600 13px/17px var(--font-sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-muted)}
+.field label,.field__label{font:600 13px/17px var(--font-sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-muted)}
 input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--surface-0);border:1px solid var(--line-strong);border-radius:var(--radius-sm);padding:10px 12px;min-height:44px;width:100%}
 textarea{min-height:120px;font-family:var(--font-mono);font-size:13px}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
@@ -514,11 +514,9 @@ main#view > *{min-width:0;margin-top:0;margin-bottom:0}
 .legdot{width:14px;height:14px;border-radius:50%;border:2px solid var(--pending);background:transparent}
 .legdot--won{background:var(--win);border-color:var(--win)}
 .legdot--lost{background:var(--loss);border-color:var(--loss)}
-.legdot--live{border-color:var(--accent2);background:var(--accent2);animation:legpulse 1.6s ease-in-out infinite}
+.legdot--live{border-color:var(--accent2);background:var(--accent2)}
 .legdot--push{border-color:var(--push)}
 .legdots__text{font:500 13px/18px var(--font-mono);color:var(--ink-muted)}
-@keyframes legpulse{50%{opacity:.4}}
-@media (prefers-reduced-motion:reduce){.legdot--live{animation:none}}
 @media (max-width:719px){.legdots{position:sticky;top:0;z-index:5}}
 .sectionhead{margin:4px 0 -4px;font:600 13px/17px var(--font-sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-muted)}
 
@@ -647,8 +645,6 @@ details.manual>.row{margin-bottom:12px}
 .track__head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px}
 .track__head .label{display:inline-flex;align-items:center;gap:8px}
 .track__sum{font-size:13px}
-.track__pulse{width:8px;height:8px;border-radius:50%;background:var(--pending);box-shadow:0 0 0 0 color-mix(in srgb,var(--pending) 60%,transparent);animation:track-pulse 1.6s ease-out infinite}
-@keyframes track-pulse{to{box-shadow:0 0 0 8px transparent}}
 .track__list{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 @media (min-width:900px){.track__list{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px}}
 .track__row{display:grid;grid-template-columns:10px 64px minmax(0,1fr) auto;grid-template-areas:"dot who pick state" ". . detail state";align-items:center;column-gap:10px;padding:6px 8px;border-radius:var(--radius-sm);background:color-mix(in srgb,var(--surface-200) 70%,transparent)}
@@ -666,7 +662,6 @@ details.manual>.row{margin-bottom:12px}
 .track__trend--up{color:var(--win)}.track__trend--down{color:var(--loss)}
 .track__state{grid-area:state}
 .track__foot{display:flex;gap:8px;flex-wrap:wrap}
-@media (prefers-reduced-motion:reduce){.track__pulse{animation:none}}
 @media (max-width:719px){.hero__ctas .hero__nudge{flex-basis:100%}}
 /* Your pick: what the board has stored, with a user-tapped share */
 .mypick{border-left:3px solid var(--brand)}
@@ -692,7 +687,6 @@ details.manual>.row{margin-bottom:12px}
 .sweatchip--live.sweatchip--up{border-color:var(--win)}
 .sweatchip--live.sweatchip--down{border-color:var(--loss)}
 @media (max-width:719px){.sweat{position:sticky;top:0;z-index:5}}
-@media (prefers-reduced-motion:no-preference){.sweatchip--live{animation:legpulse 1.6s ease-in-out infinite}}
 
 /* Pick changes + line moves */
 .changes{list-style:none;margin:0;padding:0}
@@ -918,7 +912,7 @@ a.btn--cta:hover{color:var(--on-cta)}
 .champ{border-left-width:1px}
 
 /* Labels read as words, not shouting. Table headers stay small caps, the way score tables set them. */
-.eyebrow,.label,.field label,.sectionhead,.sweat__title,.stats__group,.leg__who,.track__who,.lgame__cols span,.schart__picklab{text-transform:none;letter-spacing:0;font-size:13px}
+.eyebrow,.label,.field label,.field__label,.sectionhead,.sweat__title,.stats__group,.leg__who,.track__who,.lgame__cols span,.schart__picklab{text-transform:none;letter-spacing:0;font-size:13px}
 th{letter-spacing:.04em}
 .lockup__eyebrow{letter-spacing:.02em}
 
@@ -1014,7 +1008,6 @@ body:has(.a2hs) .host__launch{display:none}
 .legtape__slot--in{background:var(--ink);border-color:var(--ink)}
 .legtape__slot--waiting{border-color:var(--accent2);border-style:dashed}
 .legtape__text{font:500 13px/18px var(--font-mono)}
-@media (prefers-reduced-motion:no-preference){.legtape__slot--live{animation:legpulse 1.6s ease-in-out infinite}}
 @media (max-width:719px){
   .verdict{padding-bottom:16px}
   .verdict__head{font-size:40px}
@@ -1022,3 +1015,33 @@ body:has(.a2hs) .host__launch{display:none}
   .verdict__actions .btn{flex:1 1 auto;justify-content:center;min-height:44px}
   .legtape__slots{gap:3px}
 }
+
+/* UI polish rules (2026-12-22). Last in the file so it wins over the earlier rounds.
+ * Labels and table headers in sentence case. Capitals stay on the wordmark and page titles only: that is the league's look. */
+th,.chip,.badge__name,.chatline__who,.rivalry__pair,.finpair__name,.meter__lab,.elo-now__item,.hero__state,.ohead__n,.schart__end,.hypo small{text-transform:none;letter-spacing:0}
+.chip,.elo-now__item,.meter__lab,.finpair__name{font-family:var(--font-sans)}
+/* Long copy reads at regular weight, with room under the control above it. */
+.receipt{margin-top:16px;font-weight:400;line-height:24px}
+/* The sample size is a footnote to the number beside it, so in a table it is text and not another outlined pill. */
+td .pill--sample{border:0;padding:0;color:var(--ink-muted);font-weight:400}
+.champ{border-left-color:var(--line)}
+.stat--champ{border-top:1px solid var(--line)}
+.rank{font-variant-numeric:tabular-nums}
+/* Floating panels: three small shadows, tinted to the ground, instead of one wide black one. */
+:root{--shadow-float:0 1px 2px rgb(2 8 16 / .3),0 4px 8px rgb(2 8 16 / .24),0 12px 24px rgb(2 8 16 / .24)}
+:root[data-theme="light"]{--shadow-float:0 1px 2px rgb(15 23 42 / .08),0 4px 8px rgb(15 23 42 / .06),0 12px 24px rgb(15 23 42 / .08)}
+.host,.host__launch,.a2hs,.pickbar{box-shadow:var(--shadow-float)}
+/* Delete sits in its own row, away from Save. */
+.dangerrow{margin-top:16px;border-top:1px solid var(--line)}
+.btn--danger{color:var(--loss);border-color:color-mix(in srgb,var(--loss) 45%,var(--line))}
+.btn--danger:hover{background:var(--loss-tint)}
+.empty p{margin:0 0 12px}
+.empty a:not(.btn){display:inline-flex;align-items:center;min-height:44px}
+.fold + .chart,.fold__btn + .chart{margin-top:24px}
+/* With Sarge docked on the right the page is a column narrower: side-by-side cards stack so no table is cut off. */
+@media (min-width:1280px) and (max-width:1799px){
+  body:has(#host-panel) main#view > .half{grid-column:1/-1}
+  body:has(#host-panel) :is(.two,.two--managers,.elo-body){grid-template-columns:minmax(0,1fr)}
+}
+/* A live leg's detail ends with how it is going, so it gets a third line before it is cut. */
+.track__detail{-webkit-line-clamp:3;line-clamp:3}

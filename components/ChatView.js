@@ -1,4 +1,5 @@
 'use client';
+import { LoadFailed } from './ui';
 import Fold from './Fold';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -47,7 +48,7 @@ export default function ChatView() {
 
   if (!state.ready) return <Page title="Chat" skeleton="chat" />;
   const sub = 'Receipts from real tape · share to WhatsApp';
-  if (!ident.lore) return <Page title="Chat" sub={sub}><div className="card"><div className="empty">League history did not load. Refresh and try again.</div></div></Page>;
+  if (!ident.lore) return <Page title="Chat" sub={sub}><div className="card"><LoadFailed what="League history" /></div></Page>;
 
   const pair = {
     a: lorePerson(params.get('a') || 'meltser') || lorePerson('meltser') || ident.people[0],
@@ -94,8 +95,8 @@ export default function ChatView() {
           <div className="prompt-row">{RIVALRIES.map((r) => (
             <button key={r.title} className={'chip' + (r.a === pair.a.id && r.b === pair.b.id ? ' on' : '')} type="button" onClick={() => openPair(r.a, r.b)}>{r.pair}</button>))}</div>
           <div className="row">
-            <div className="field"><label>You</label>{pairSelect('a', pair.a.id, pair.b.id)}</div>
-            <div className="field"><label>Them</label>{pairSelect('b', pair.b.id, pair.a.id)}</div>
+            <label className="field"><span className="field__label">You</span>{pairSelect('a', pair.a.id, pair.b.id)}</label>
+            <label className="field"><span className="field__label">Them</span>{pairSelect('b', pair.b.id, pair.a.id)}</label>
           </div>
           <p className="receipt">{rec.line}</p>
           <p className="rivalry__stat">{rec.stat}</p>

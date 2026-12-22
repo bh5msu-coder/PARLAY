@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import { weekShareText } from '../lib/share-card.mjs';
 import { useLeague } from './LeagueProvider';
@@ -256,7 +257,7 @@ export default function WeekView() {
   if (!week) {
     return (
       <Page title="No tickets yet" sub="The commissioner adds the first week from the Commissioner tab.">
-        <div className="card"><div className="empty">No weeks yet. Add the current NFL week from the Commissioner tab.</div></div>
+        <div className="card"><div className="empty">No weeks yet. The commissioner adds the first one. <Link href="/commissioner">Add a week</Link></div></div>
       </Page>
     );
   }

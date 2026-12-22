@@ -1,4 +1,5 @@
 'use client';
+import { LoadFailed } from './ui';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useLeague, useReady } from './LeagueProvider';
@@ -65,7 +66,7 @@ export default function StatsView() {
 
       {seg === 'history' ? (
         !loaded ? <PageSkeleton kind="bets" label="Loading parlay history" />
-          : !history ? <div className="card"><div className="empty">Parlay history did not load.</div></div>
+          : !history ? <div className="card"><LoadFailed what="Parlay history" /></div>
             : <History data={history} selectedOwner={you || state.selectedOwner} weeks={ready ? state.weeks : []} payments={ready ? state.payments : []} store={store} />
       ) : null}
 

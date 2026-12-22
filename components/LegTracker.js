@@ -9,7 +9,7 @@ const TREND_TEXT = { up: 'looking good', down: 'in trouble' };
 
 /** Every leg on this week's ticket, live ones first, right on the League hero. Updates whenever the
  *  store re-grades (the scheduled score refresh during games). */
-export default function LegTracker({ graded, you }) {
+export default function LegTracker({ graded, you, updatedAt }) {
   const [all, setAll] = useState(false);
   const rows = trackerRows(graded, you);
   if (!rows.length) return null;
@@ -22,11 +22,12 @@ export default function LegTracker({ graded, you }) {
     c.lost ? `${c.lost} lost` : '',
     c.push ? `${c.push} push` : '',
     c.open ? `${c.open} to play` : '',
+    c.live && updatedAt ? `updated ${new Date(updatedAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}` : '',
   ].filter(Boolean).join(' · ');
   return (
     <div className="track">
       <div className="track__head">
-        <span className="label">{c.live ? <><span className="track__pulse" aria-hidden="true" />Live legs</> : 'Legs'}</span>
+        <span className="label">{c.live ? 'Live legs' : 'Legs'}</span>
         <span className="muted track__sum">{summary}</span>
       </div>
       <ol className="track__list">{shown.map((r) => {

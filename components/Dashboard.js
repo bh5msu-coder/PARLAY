@@ -84,7 +84,7 @@ export function TicketSection({ tickets, sourceNote, showPayer = true, killers }
               {showPayer ? <td className="hide-m">{x.payer ? whoLabel(x.payer) : '–'}</td> : null}
               <td className="r num">{fmtMoney(x.stake)}</td>
               <td className="r num">{x.payoutRecorded ? fmtMoney(x.payoutRecorded) : '$0'}</td>
-              <td className="r num hide-m">{x.hypotheticalToPay == null ? '–' : <span className="hypo">{fmtMoney(x.hypotheticalToPay)} <small>hypothetical</small></span>}</td>
+              <td className="r num hide-m">{x.hypotheticalToPay == null ? '–' : <span className="hypo">{fmtMoney(x.hypotheticalToPay)}</span>}</td>
               {killers ? <td className="hide-m wraptext">{(killers[x.week] || []).map((k) => whoLabel(k)).join(', ') || '–'}</td> : null}
             </tr>))}</tbody>
           <tfoot><tr>
@@ -94,7 +94,7 @@ export function TicketSection({ tickets, sourceNote, showPayer = true, killers }
             {showPayer ? <td className="hide-m" /> : null}
             <td className="r num">{fmtMoney(t.stakeListed)}</td>
             <td className="r num">{fmtMoney(t.payouts)}</td>
-            <td className="r num hide-m"><span className="hypo">{fmtMoney(t.hypothetical)} <small>hypothetical</small></span></td>
+            <td className="r num hide-m"><span className="hypo">{fmtMoney(t.hypothetical)}</span></td>
             {killers ? <td className="hide-m" /> : null}
           </tr></tfoot>
         </table></div></Fold>

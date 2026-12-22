@@ -59,39 +59,39 @@ function Unlock({ store }) {
 
 function LegEditor({ leg, idx, roster, onRemove, onLayout }) {
   const typeSpecific = [];
-  if (leg.type === 'ml' || leg.type === 'spread') typeSpecific.push(<div key="team" className="field"><label>Team (abbr)</label><Bound obj={leg} k="team" placeholder="CHI" /></div>);
-  if (leg.type === 'spread') typeSpecific.push(<div key="line" className="field"><label>Line (e.g. -3.5)</label><Bound obj={leg} k="line" num placeholder="-3.5" /></div>);
+  if (leg.type === 'ml' || leg.type === 'spread') typeSpecific.push(<label key="team" className="field"><span className="field__label">Team (abbr)</span><Bound obj={leg} k="team" placeholder="CHI" /></label>);
+  if (leg.type === 'spread') typeSpecific.push(<label key="line" className="field"><span className="field__label">Line (e.g. -3.5)</span><Bound obj={leg} k="line" num placeholder="-3.5" /></label>);
   if (leg.type === 'total') {
-    typeSpecific.push(<div key="side" className="field"><label>Side</label><BoundSelect obj={leg} k="side" options={[['over', 'Over'], ['under', 'Under']]} /></div>);
-    typeSpecific.push(<div key="line" className="field"><label>Total line</label><Bound obj={leg} k="line" num placeholder="50.5" /></div>);
+    typeSpecific.push(<label key="side" className="field"><span className="field__label">Side</span><BoundSelect obj={leg} k="side" options={[['over', 'Over'], ['under', 'Under']]} /></label>);
+    typeSpecific.push(<label key="line" className="field"><span className="field__label">Total line</span><Bound obj={leg} k="line" num placeholder="50.5" /></label>);
   }
   if (leg.type === 'player') {
-    typeSpecific.push(<div key="player" className="field"><label>Player (as ESPN lists it)</label><Bound obj={leg} k="player" placeholder="Jordan Love" /></div>);
-    typeSpecific.push(<div key="stat" className="field"><label>Stat</label><BoundSelect obj={leg} k="stat" options={STAT_OPTS} /></div>);
-    typeSpecific.push(<div key="side" className="field"><label>Side</label><BoundSelect obj={leg} k="side" options={[['over', 'Over'], ['under', 'Under']]} /></div>);
-    typeSpecific.push(<div key="line" className="field"><label>Line (282+ = 281.5)</label><Bound obj={leg} k="line" num placeholder="281.5" /></div>);
+    typeSpecific.push(<label key="player" className="field"><span className="field__label">Player (as ESPN lists it)</span><Bound obj={leg} k="player" placeholder="Jordan Love" /></label>);
+    typeSpecific.push(<label key="stat" className="field"><span className="field__label">Stat</span><BoundSelect obj={leg} k="stat" options={STAT_OPTS} /></label>);
+    typeSpecific.push(<label key="side" className="field"><span className="field__label">Side</span><BoundSelect obj={leg} k="side" options={[['over', 'Over'], ['under', 'Under']]} /></label>);
+    typeSpecific.push(<label key="line" className="field"><span className="field__label">Line (282+ = 281.5)</span><Bound obj={leg} k="line" num placeholder="281.5" /></label>);
   }
   const setGame = (i, v) => { const g = (leg.game || ['', '']).slice(); g[i] = v.toUpperCase(); leg.game = [g[0] || '', g[1] || '']; };
   return (
     <div className="legedit">
       <div className="row">
-        <div className="field"><label>{`Leg ${idx + 1} · manager`}</label><BoundSelect obj={leg} k="who" options={[['', '—']].concat(roster.map((r) => [r, r]))} /></div>
-        <div className="field"><label>Label shown</label><Bound obj={leg} k="label" placeholder="Bears ML" /></div>
-        <div className="field"><label>Type</label><BoundSelect obj={leg} k="type" options={[['ml', 'Moneyline'], ['spread', 'Spread'], ['total', 'Total'], ['player', 'Player prop']]} onChange={onLayout} /></div>
-        <div className="field"><label>Game</label>
+        <label className="field"><span className="field__label">{`Leg ${idx + 1} · manager`}</span><BoundSelect obj={leg} k="who" options={[['', '—']].concat(roster.map((r) => [r, r]))} /></label>
+        <label className="field"><span className="field__label">Label shown</span><Bound obj={leg} k="label" placeholder="Bears ML" /></label>
+        <label className="field"><span className="field__label">Type</span><BoundSelect obj={leg} k="type" options={[['ml', 'Moneyline'], ['spread', 'Spread'], ['total', 'Total'], ['player', 'Player prop']]} onChange={onLayout} /></label>
+        <div className="field" role="group" aria-label="Game"><span className="field__label">Game</span>
           <div className="inline">
-            <input type="text" placeholder="Away (NE)" style={{ width: 90 }} defaultValue={(leg.game || [])[0] || ''} onInput={(e) => setGame(0, e.target.value)} />
+            <input type="text" aria-label="Away team" placeholder="Away (NE)" style={{ width: 90 }} defaultValue={(leg.game || [])[0] || ''} onInput={(e) => setGame(0, e.target.value)} />
             <span className="muted">at</span>
-            <input type="text" placeholder="Home (CHI)" style={{ width: 90 }} defaultValue={(leg.game || [])[1] || ''} onInput={(e) => setGame(1, e.target.value)} />
+            <input type="text" aria-label="Home team" placeholder="Home (CHI)" style={{ width: 90 }} defaultValue={(leg.game || [])[1] || ''} onInput={(e) => setGame(1, e.target.value)} />
           </div>
         </div>
       </div>
       <div className="row">{typeSpecific}</div>
       <div className="row">
-        <div className="field"><label>Odds (blank if in SGP)</label><Bound obj={leg} k="odds" num placeholder="-110" /></div>
-        <div className="field"><label>SGP group id (e.g. sgp1)</label><Bound obj={leg} k="group" placeholder="" onChange={onLayout} /></div>
-        <div className="field"><label>Grade override</label><BoundSelect obj={leg} k="override" options={[['', 'Auto grade'], ['won', 'Force WON'], ['lost', 'Force LOST'], ['push', 'Force PUSH'], ['void', 'Force VOID']]} /></div>
-        <div className="field"><label> </label><button className="btn btn--ghost btn--sm" type="button" onClick={onRemove}>Remove leg</button></div>
+        <label className="field"><span className="field__label">Odds (blank if in SGP)</span><Bound obj={leg} k="odds" num placeholder="-110" /></label>
+        <label className="field"><span className="field__label">SGP group id (e.g. sgp1)</span><Bound obj={leg} k="group" placeholder="" onChange={onLayout} /></label>
+        <label className="field"><span className="field__label">Grade override</span><BoundSelect obj={leg} k="override" options={[['', 'Auto grade'], ['won', 'Force WON'], ['lost', 'Force LOST'], ['push', 'Force PUSH'], ['void', 'Force VOID']]} /></label>
+        <div className="field"><span className="field__label" aria-hidden="true">&nbsp;</span><button className="btn btn--ghost btn--sm" type="button" onClick={onRemove}>Remove leg</button></div>
       </div>
     </div>
   );
@@ -200,13 +200,13 @@ function LeagueSettings({ store }) {
           <p className="rules rules--warn">{`Saved settings have lines that are not a manager, so the site ignores them: ${problems.join(' · ')}. Edit the roster below to clear them, and put nicknames in the Nicknames card.`}</p>
         ) : null}
         <div className="row">
-          <div className="field"><label>League name</label><Bound obj={cfg} k="leagueName" /></div>
-          <div className="field"><label>Chat link</label><Bound obj={cfg} k="chat" placeholder="https://chat.whatsapp.com/…" /></div>
-          <div className="field"><label>Abstains (comma separated)</label><Bound obj={cfg} k="abstainText" onChange={() => { cfg.edited.abstain = true; }} /></div>
+          <label className="field"><span className="field__label">League name</span><Bound obj={cfg} k="leagueName" /></label>
+          <label className="field"><span className="field__label">Chat link</span><Bound obj={cfg} k="chat" placeholder="https://chat.whatsapp.com/…" /></label>
+          <label className="field"><span className="field__label">Abstains (comma separated)</span><Bound obj={cfg} k="abstainText" onChange={() => { cfg.edited.abstain = true; }} /></label>
         </div>
-        <div className="field"><label>Roster, one per line (full names; Hoss, Jarn and other nicknames still map)</label>
+        <label className="field"><span className="field__label">Roster, one per line (full names; Hoss, Jarn and other nicknames still map)</span>
           <textarea defaultValue={cfg.rosterText} onInput={(e) => { cfg.rosterText = e.target.value; cfg.edited.roster = true; }} />
-        </div>
+        </label>
         <div><button className="btn btn--primary" type="button" onClick={save}>Save settings</button></div>
       </div>
     </section>
@@ -312,25 +312,25 @@ function WeekEditor({ store }) {
       <div className="card__head"><h2>Week ticket</h2><span className="sub">Stake, odds, payer and every leg. Save week when done.</span></div>
       <div className="card__body form" key={formKey}>
         <div className="row">
-          <div className="field"><label>Week</label>
+          <label className="field"><span className="field__label">Week</span>
             <select value={isSaved ? String(wk.week) : 'new'} onChange={(e) => pickWeek(e.target.value)}>
               {state.weeks.slice().sort((a, b) => b.week - a.week).map((w) => <option key={w.week} value={String(w.week)}>{'Week ' + w.week + (w.week === current ? ' (current)' : '')}</option>)}
               <option value="new">{isSaved ? '+ New week' : `Week ${wk.week} (new)`}</option>
             </select>
-          </div>
-          <div className="field"><label>Week number</label><Bound obj={wk} k="week" num /></div>
-          <div className="field"><label>Payer (last place prior week)</label><BoundSelect obj={wk} k="payer" options={[''].concat(payers).map((o) => [o, o])} /></div>
-          <div className="field"><label>Placed by</label><BoundSelect obj={wk} k="placedBy" options={[''].concat(roster).map((o) => [o, o])} /></div>
+          </label>
+          <label className="field"><span className="field__label">Week number</span><Bound obj={wk} k="week" num /></label>
+          <label className="field"><span className="field__label">Payer (last place prior week)</span><BoundSelect obj={wk} k="payer" options={[''].concat(payers).map((o) => [o, o])} /></label>
+          <label className="field"><span className="field__label">Placed by</span><BoundSelect obj={wk} k="placedBy" options={[''].concat(roster).map((o) => [o, o])} /></label>
         </div>
         <p className="muted" style={{ margin: 0 }}>{payerHint}</p>
         {lp && lp.who ? <div className="inline"><button className="btn btn--ghost btn--sm" type="button" onClick={useEspnPayer}>Use ESPN last place</button></div> : null}
         <div className="row">
-          <div className="field"><label>Stake $</label><Bound obj={wk} k="stake" num /></div>
-          <div className="field"><label>Parlay odds (e.g. 22840)</label><Bound obj={wk} k="odds" num /></div>
-          <div className="field"><label>To pay $</label><Bound obj={wk} k="toPay" num /></div>
-          <div className="field"><label>Book</label><Bound obj={wk} k="book" /></div>
+          <label className="field"><span className="field__label">Stake $</span><Bound obj={wk} k="stake" num /></label>
+          <label className="field"><span className="field__label">Parlay odds (e.g. 22840)</span><Bound obj={wk} k="odds" num /></label>
+          <label className="field"><span className="field__label">To pay $</span><Bound obj={wk} k="toPay" num /></label>
+          <label className="field"><span className="field__label">Book</span><Bound obj={wk} k="book" /></label>
         </div>
-        <div className="field"><label>Note (shown under the legs)</label><Bound obj={wk} k="note" /></div>
+        <label className="field"><span className="field__label">Note (shown under the legs)</span><Bound obj={wk} k="note" /></label>
       </div>
       <div className="card__head"><h2>Legs</h2><button className="btn btn--secondary btn--sm" type="button" onClick={() => { legs.push(blankLeg()); relayout(); }}>Add leg</button></div>
       <div key={formKey + ':legs'}>
@@ -338,16 +338,16 @@ function WeekEditor({ store }) {
           <LegEditor key={leg.id || idx} leg={leg} idx={idx} roster={roster} onLayout={relayout} onRemove={() => { legs.splice(idx, 1); relayout(); }} />))}
         {ids.map((id) => (
           <div key={'sgp-' + id} className="legedit"><div className="row">
-            <div className="field"><label>{`SGP ${id} · label`}</label><Bound obj={groups[id]} k="label" placeholder="3 pick SGP" /></div>
-            <div className="field"><label>SGP odds</label><Bound obj={groups[id]} k="odds" num placeholder="525" /></div>
+            <label className="field"><span className="field__label">{`SGP ${id} · label`}</span><Bound obj={groups[id]} k="label" placeholder="3 pick SGP" /></label>
+            <label className="field"><span className="field__label">SGP odds</span><Bound obj={groups[id]} k="odds" num placeholder="525" /></label>
           </div></div>))}
       </div>
       <div className="card__body inline">
         <button className="btn btn--primary" type="button" onClick={() => save(false)}>Save week</button>
         <button className="btn btn--secondary" type="button" onClick={() => save(true)}>Lock results</button>
         {wk.locked ? <span className="muted">{'Locked ' + new Date(wk.locked.at).toLocaleDateString()}</span> : <span className="muted">Lock once every leg is final so standings stop hitting ESPN for this week.</span>}
-        {isSaved ? <button className="btn btn--ghost" type="button" onClick={remove}>Delete week</button> : null}
       </div>
+      {isSaved ? <div className="card__body dangerrow"><button className="btn btn--danger btn--sm" type="button" onClick={remove}>{`Delete week ${wk.week}`}</button></div> : null}
     </section>
     <SlipProof key={'proof-' + wk.week} store={store} wk={wk} />
     <SlipImport key={'slip-' + wk.week} store={store} wk={wk} />

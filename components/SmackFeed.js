@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useState } from 'react';
 import { smackFeed } from '../lib/smack.mjs';
 
@@ -26,7 +27,7 @@ export default function SmackFeed({ records, onDraft, onShare }) {
             </div>
           </article>))}</div>
         {items.length > FIRST ? <div className="card__body"><button className="btn btn--ghost btn--sm" type="button" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${items.length}`}</button></div> : null}
-      </>) : <div className="empty">Nothing to needle yet. Settle a ticket first.</div>}
+      </>) : <div className="empty">Nothing to needle yet. The feed fills in once a ticket settles. <Link href="/week">See this week’s ticket</Link></div>}
     </section>
   );
 }

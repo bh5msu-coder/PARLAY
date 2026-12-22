@@ -36,3 +36,13 @@ export function CardHead({ title, sub, h = 'h2', children }) {
     </div>
   );
 }
+
+/** A card body for data that failed to load, with the way to try again. */
+export function LoadFailed({ what }) {
+  return (
+    <div className="empty">
+      <p>{`${what} did not load.`}</p>
+      <button className="btn btn--secondary btn--sm" type="button" onClick={() => window.location.reload()}>Reload the page</button>
+    </div>
+  );
+}

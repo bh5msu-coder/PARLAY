@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useLeague } from './LeagueProvider';
 import { Page } from './Topbar';
 import { ScoreNotice } from './Skeletons';
@@ -26,7 +27,7 @@ export function ParlayExtras({ weeks, graded }) {
       <section className="card half">
         <div className="card__head"><h2>By bet type</h2></div>
         <div className="tablewrap"><table>
-          <thead><tr><th>Market</th><th className="r">Settled</th><th className="r">Hit</th><th className="r">Miss</th><th className="r">Hit %</th></tr></thead>
+          <thead><tr><th>Market</th><th className="r">Settled</th><th className="r">Hit</th><th className="r">Miss</th><th className="r">Hit&nbsp;%</th></tr></thead>
           <tbody>{Object.keys(types).map((k) => {
             const t = tallyRate(types[k][0], types[k][1]);
             return (
@@ -43,7 +44,7 @@ export function ParlayExtras({ weeks, graded }) {
       <section className="card half">
         <div className="card__head"><h2>Style &amp; damage</h2></div>
         <div className="tablewrap"><table>
-          <thead><tr><th>Favorites vs dogs</th><th className="r">N</th><th className="r">Hit %</th></tr></thead>
+          <thead><tr><th>Favorites vs dogs</th><th className="r">N</th><th className="r">Hit&nbsp;%</th></tr></thead>
           <tbody>{sideRow('Favorites (minus odds)', fav)}{sideRow('Dogs / plus-odds SGPs', dog)}</tbody>
         </table></div>
         <div className="card__head"><h3 className="h3">Ticket killers</h3></div>
@@ -52,7 +53,7 @@ export function ParlayExtras({ weeks, graded }) {
             <thead><tr><th>Manager</th><th className="r">Busts</th></tr></thead>
             <tbody>{killList.map(([who, n]) => <tr key={who}><td>{whoLabel(who)}</td><td className="r num neg">{String(n)}</td></tr>)}</tbody>
           </table></div>
-        ) : <div className="empty">No killers yet. Give it a week.</div>}
+        ) : <div className="empty">No missed legs on file yet. <Link href="/week">See this week’s legs</Link></div>}
       </section>
     </div>
   );
@@ -98,7 +99,7 @@ export default function StandingsView() {
       <section className="card">
         <div className="card__head"><h2>Managers</h2><span className="sub">Settled legs only</span></div>
         <div className="tablewrap"><table>
-          <thead><tr><th>#</th><th>Manager</th><th className="r hide-m">Legs</th><th className="r">Hit</th><th className="r">Miss</th><th className="r">Hit %</th><th className="r">Busts</th><th className="r hide-m">Streak</th><th className="r hide-m">Paid</th></tr></thead>
+          <thead><tr><th>#</th><th>Manager</th><th className="r hide-m">Legs</th><th className="r">Hit</th><th className="r">Miss</th><th className="r">Hit&nbsp;%</th><th className="r">Busts</th><th className="r hide-m">Streak</th><th className="r hide-m">Paid</th></tr></thead>
           <tbody>
             {rows.map((r, i) => {
               const rate = r.hit + r.miss ? r.hit / (r.hit + r.miss) : null;
@@ -121,7 +122,7 @@ export default function StandingsView() {
               <tr key={'sit-' + a}>
                 <td className="rank">–</td><td>{sitHandle(a)}<span className="muted"> (sits the ticket)</span></td>
                 <td className="r num hide-m">0</td><td className="r num">–</td><td className="r num">–</td><td className="r num">–</td><td className="r num">–</td>
-                <td className="r num hide-m">–</td><td className="r num hide-m">$0.00</td>
+                <td className="r num hide-m">–</td><td className="r num hide-m">{fmtMoney(0)}</td>
               </tr>))}
           </tbody>
         </table></div>
