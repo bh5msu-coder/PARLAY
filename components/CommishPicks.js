@@ -36,7 +36,7 @@ function PickForm({ form, games, onChange, onSave, onCancel, busy, nextName }) {
             </select>
           </div>
         ) : (
-          <div className="field"><label>Game (away at home)</label>
+          <div className="field" role="group" aria-label="Game"><span className="field__label">Game (away at home)</span>
             <div className="inline">
               <input type="text" aria-label="Away team" placeholder="NE" style={{ width: 80 }} value={f.gameAway} onChange={(e) => onChange(Object.assign({}, f, { gameAway: e.target.value.toUpperCase() }))} />
               <span className="muted">at</span>

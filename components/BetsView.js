@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useLeague } from './LeagueProvider';
 import { Page } from './Topbar';
-import { KpiCard } from './ui';
+import { KpiCard, LoadFailed } from './ui';
 import { fmtElo } from '../lib/format.mjs';
 import { ident, RIVALRIES, whoLabel } from '../lib/ident.mjs';
 import { calcSeasonElo } from '../lib/elo.mjs';
@@ -183,7 +183,7 @@ export default function BetsView() {
   return (
     <Page title="Parlay history" sub="Weekly $10 group parlay · 11–12 leg tickets only" skeleton="bets">
       {!loaded ? <PageSkeleton kind="bets" label="Loading parlay history" /> : !data
-        ? <div className="card"><div className="empty">Parlay history did not load.</div></div>
+        ? <div className="card"><LoadFailed what="Parlay history" /></div>
         : <History data={data} selectedOwner={state.config.you || state.selectedOwner} weeks={state.weeks} payments={state.payments} store={store} />}
     </Page>
   );

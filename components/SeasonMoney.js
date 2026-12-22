@@ -25,16 +25,16 @@ export default function SeasonMoney({ store }) {
       <div className="card__head"><h2>Season money</h2><span className="sub">{`${weeks.length} tickets · ${fmtMoney(staked)} staked · ${payouts ? fmtMoney(payouts) + ' paid out' : 'no payouts yet'}`}</span></div>
       <div className="tablewrap">
         <table>
-          <thead><tr><th scope="col">Manager</th><th scope="col" className="num">Stakes</th><th scope="col" className="num">Paid</th><th scope="col" className="num">Got covered</th><th scope="col" className="num">Covered</th><th scope="col" className="num">Not on file</th></tr></thead>
+          <thead><tr><th scope="col">Manager</th><th scope="col" className="r">Stakes</th><th scope="col" className="r">Paid</th><th scope="col" className="r">Got covered</th><th scope="col" className="r">Covered</th><th scope="col" className="r">Not on file</th></tr></thead>
           <tbody>
             {led.people.slice().sort((a, b) => b.owed - a.owed || a.who.localeCompare(b.who)).map((p) => (
               <tr key={p.who}>
                 <td><strong>{whoLabel(p.who)}</strong></td>
-                <td className="num">{fmtMoney(p.owed)}</td>
-                <td className="num">{fmtMoney(p.paid)}</td>
-                <td className="num">{p.coveredByOthers ? fmtMoney(p.coveredByOthers) : '—'}</td>
-                <td className="num">{p.coveredForOthers ? fmtMoney(p.coveredForOthers) : '—'}</td>
-                <td className="num muted">{p.open ? fmtMoney(p.open) : '—'}</td>
+                <td className="r num">{fmtMoney(p.owed)}</td>
+                <td className="r num">{fmtMoney(p.paid)}</td>
+                <td className="r num">{p.coveredByOthers ? fmtMoney(p.coveredByOthers) : '–'}</td>
+                <td className="r num">{p.coveredForOthers ? fmtMoney(p.coveredForOthers) : '–'}</td>
+                <td className="r num muted">{p.open ? fmtMoney(p.open) : '–'}</td>
               </tr>
             ))}
           </tbody>

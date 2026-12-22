@@ -160,36 +160,36 @@ export default function PickView() {
           <details className="manual" id="pick-manual" open={!!state.pick.manualOpen} onToggle={(e) => { state.pick.manualOpen = e.currentTarget.open; }}>
           <summary>Type a pick by hand</summary>
           <div className="row">
-            <div className="field"><label>Game</label>
+            <label className="field"><span className="field__label">Game</span>
               <select value={gameValue} onChange={(e) => { const [away, home] = e.target.value.split('|'); state.pick.form.gameAway = away || ''; setF('gameHome', home || ''); }}>
                 <option value="">Select NFL game</option>
                 {state.pick.games.map((g) => <option key={g.away + '|' + g.home} value={g.away + '|' + g.home}>{g.detail + (g.pre ? '' : ' · kicked off')}</option>)}
               </select>
-            </div>
-            <div className="field"><label>Market</label>
+            </label>
+            <label className="field"><span className="field__label">Market</span>
               <select value={f.type} onChange={(e) => setF('type', e.target.value)}>
                 {[['ml', 'Moneyline'], ['spread', 'Spread'], ['total', 'Total'], ['player', 'Player prop'], ['first', 'Scores first']].map(([v, t]) => <option key={v} value={v}>{t}</option>)}
               </select>
-            </div>
+            </label>
           </div>
           <div className="row">
-            {f.type === 'ml' || f.type === 'spread' || f.type === 'first' ? <div className="field"><label>Team</label><input type="text" placeholder={f.gameAway || 'KC'} value={f.team} onChange={(e) => setF('team', e.target.value.toUpperCase())} /></div> : null}
-            {f.type === 'spread' || f.type === 'total' || (f.type === 'player' && f.stat !== 'anyTD' && f.stat !== 'firstTD') ? <div className="field"><label>Line</label><input type="number" step="any" value={f.line} onChange={(e) => setF('line', e.target.value)} /></div> : null}
+            {f.type === 'ml' || f.type === 'spread' || f.type === 'first' ? <label className="field"><span className="field__label">Team</span><input type="text" placeholder={f.gameAway || 'KC'} value={f.team} onChange={(e) => setF('team', e.target.value.toUpperCase())} /></label> : null}
+            {f.type === 'spread' || f.type === 'total' || (f.type === 'player' && f.stat !== 'anyTD' && f.stat !== 'firstTD') ? <label className="field"><span className="field__label">Line</span><input type="number" step="any" value={f.line} onChange={(e) => setF('line', e.target.value)} /></label> : null}
             {f.type === 'total' || (f.type === 'player' && f.stat !== 'anyTD' && f.stat !== 'firstTD') ? (
-              <div className="field"><label>Side</label>
+              <label className="field"><span className="field__label">Side</span>
                 <select value={f.side} onChange={(e) => setF('side', e.target.value)}>{[['over', 'Over'], ['under', 'Under']].map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
-              </div>) : null}
+              </label>) : null}
             {f.type === 'player' ? (
               <>
-                <div className="field"><label>Player (ESPN spelling)</label><input type="text" value={f.player} placeholder="Patrick Mahomes" onChange={(e) => setF('player', e.target.value)} /></div>
-                <div className="field"><label>Stat</label>
+                <label className="field"><span className="field__label">Player (ESPN spelling)</span><input type="text" value={f.player} placeholder="Patrick Mahomes" onChange={(e) => setF('player', e.target.value)} /></label>
+                <label className="field"><span className="field__label">Stat</span>
                   <select value={f.stat} onChange={(e) => setF('stat', e.target.value)}>{STAT_OPTS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
-                </div>
+                </label>
               </>) : null}
           </div>
           <div className="row">
-            <div className="field"><label>Label on the ticket</label><input type="text" placeholder="Chiefs ML" value={f.label} onChange={(e) => setF('label', e.target.value)} /></div>
-            <div className="field"><label>Your price (optional)</label><input type="number" placeholder="-110" value={f.odds} onChange={(e) => setF('odds', e.target.value)} /></div>
+            <label className="field"><span className="field__label">Label on the ticket</span><input type="text" placeholder="Chiefs ML" value={f.label} onChange={(e) => setF('label', e.target.value)} /></label>
+            <label className="field"><span className="field__label">Your price (optional)</span><input type="number" placeholder="-110" value={f.odds} onChange={(e) => setF('odds', e.target.value)} /></label>
           </div>
           <div className="inline">
             <button className="btn btn--cta" type="button" onClick={() => submitPick('web')}>Save my pick</button>
@@ -256,7 +256,7 @@ export default function PickView() {
         <div className="card__head"><h2>From WhatsApp</h2><span className="sub">No bot required — paste the thread, we parse the 11</span></div>
         <div className="card__body form">
           <p className="muted">{'Paste a WhatsApp export (Export chat → Without media) or a few lines. Best format (copy from the Share button): HOLM PICK W' + week + ' / Who / Game / Type / Pick. One-liners like “Brad | Chiefs ML | KC at LV | -130” and “Brad: Chiefs ML KC at LV” also work. Picks marked for another week, unknown names and unreadable lines are listed below, not saved.'}</p>
-          <div className="field"><label>Paste</label><textarea placeholder="Paste the group chat (or a HOLM PICK block)…" value={state.pick.waText || ''} onChange={(e) => { state.pick.waText = e.target.value; store.emit(); }} /></div>
+          <label className="field"><span className="field__label">Paste</span><textarea placeholder="Paste the group chat (or a HOLM PICK block)…" value={state.pick.waText || ''} onChange={(e) => { state.pick.waText = e.target.value; store.emit(); }} /></label>
           <button className="btn btn--primary" type="button" onClick={importPaste}>Import picks</button>
           <ImportReport report={state.pick.importReport} />
         </div>

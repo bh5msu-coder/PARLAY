@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useLeague, useReady } from './LeagueProvider';
 import { Page } from './Topbar';
-import { KpiCard } from './ui';
+import { KpiCard, LoadFailed } from './ui';
 import { fmtElo, fmtFinish, fmtMoney } from '../lib/format.mjs';
 import { settleWeek } from '../lib/iou.mjs';
 import { ident, RIVALRIES, seasonRows, whoLabel } from '../lib/ident.mjs';
@@ -60,7 +60,7 @@ function LeagueHero({ store }) {
         </div>
         {missing.length ? <span className="muted hero__missing">{`${ident.parlayRoster().length - missing.length} of ${ident.parlayRoster().length} picks in`}</span> : null}
       </div>
-      {legs.length ? <div className="hero__track"><LegTracker graded={legs} you={state.config.you} /></div> : null}
+      {legs.length ? <div className="hero__track"><LegTracker graded={legs} you={state.config.you} updatedAt={(state.graded[week.week] || {}).fetchedAt} /></div> : null}
     </section>
   );
 }
@@ -164,7 +164,7 @@ function LeagueTape() {
 
 export function SeasonElo({ selected, onSelect }) {
   const elo = calcSeasonElo(ident.people);
-  if (!elo.now.length) return <section className="card"><div className="empty">No seasons on file to rate.</div></section>;
+  if (!elo.now.length) return <section className="card"><LoadFailed what="Season results" /></section>;
   const noSeason = ident.people.filter((p) => !seasonRows(p).length);
   return (
     <section className="card">
@@ -261,7 +261,7 @@ export default function LeagueView() {
   const lore = ident.lore;
   const title = 'League';
   const sub = lore ? `${lore.span} · ${lore.seasonCount} seasons` : 'Career records and championships';
-  if (!lore) return <Page title={title} sub={sub}>{ready ? <div className="card"><div className="empty">League history did not load. Refresh and try again.</div></div> : null}</Page>;
+  if (!lore) return <Page title={title} sub={sub}>{ready ? <div className="card"><LoadFailed what="League history" /></div> : null}</Page>;
   const k = lore.kpis || {};
   const h = loreHeadlines(lore);
   const you = ready ? state.config.you : '';
