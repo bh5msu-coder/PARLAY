@@ -1,18 +1,13 @@
 'use client';
 import Fold from './Fold';
 import InfoTip, { SmallSample } from './InfoTip';
-import { StatusBadge } from './ui';
 import HitRateChart from './charts/HitRateChart';
 import BetTypeChart from './charts/BetTypeChart';
-import StakeReturnChart from './charts/StakeReturnChart';
 import { whoLabel } from '../lib/ident.mjs';
-import { fmtMoney } from '../lib/format.mjs';
-import { hitRateOverTime, selectionStats, ticketTotals, typePerformance, TYPE_NAMES } from '../lib/stats.mjs';
+import { hitRateOverTime, selectionStats, typePerformance, TYPE_NAMES } from '../lib/stats.mjs';
 import { SEVERITY_ORDER } from '../lib/reconcile.mjs';
 
 const pct = (m) => (m && m.n ? Math.round(m.rate * 100) + '%' : '–');
-const RESULT_BADGE = { busted: 'lost', cashed: 'won', open: 'pending', unknown: 'unknown' };
-const STATE_TEXT = { proposed: 'Proposed', placed: 'Placed', settled: 'Settled', unknown: 'Not shown' };
 
 /** Selection level: charts plus a manager × bet-type matrix. */
 export function SelectionCharts({ legs, sourceNote }) {
@@ -53,52 +48,6 @@ export function SelectionCharts({ legs, sourceNote }) {
               <td className="r num">{String(r.busts)}</td>
             </tr>))}</tbody>
         </table></div></Fold>
-      </div>
-    </section>
-  );
-}
-
-/** Ticket level: one row per week, with recorded money kept apart from hypothetical money. */
-export function TicketSection({ tickets, sourceNote, showPayer = true, killers }) {
-  const t = ticketTotals(tickets);
-  return (
-    <section className="card">
-      <div className="card__head"><h2>Tickets <InfoTip k="ticketResult" label="ticket result" /></h2><span className="sub">{sourceNote}</span></div>
-      <div className="card__body">
-        <Fold max={260}><div className="tablewrap"><table>
-          <thead><tr>
-            <th>Week</th>
-            <th>Result</th>
-            <th className="hide-m">Ticket <InfoTip k="ticketState" label="ticket state" /></th>
-            {showPayer ? <th className="hide-m">Payer</th> : null}
-            <th className="r">Stake <InfoTip k="stake" label="stake listed" /></th>
-            <th className="r">Winnings</th>
-            <th className="r hide-m">Hypothetical <InfoTip k="hypothetical" label="hypothetical payout" /></th>
-            {killers ? <th className="hide-m">Killed by</th> : null}
-          </tr></thead>
-          <tbody>{tickets.map((x) => (
-            <tr key={x.week}>
-              <td className="num">{String(x.label).replace(/^Week (\d+)/, 'Week\u00a0$1')}</td>
-              <td><StatusBadge state={RESULT_BADGE[x.result] || 'unknown'} />{x.record ? <span className="muted">{` ${x.record.win}–${x.record.loss}`}</span> : null}</td>
-              <td className="hide-m wraptext" title={x.evidence}>{STATE_TEXT[x.ticketState] || x.ticketState}</td>
-              {showPayer ? <td className="hide-m">{x.payer ? whoLabel(x.payer) : '–'}</td> : null}
-              <td className="r num">{fmtMoney(x.stake)}</td>
-              <td className="r num">{x.payoutRecorded ? fmtMoney(x.payoutRecorded) : '$0'}</td>
-              <td className="r num hide-m">{x.hypotheticalToPay == null ? '–' : <span className="hypo">{fmtMoney(x.hypotheticalToPay)}</span>}</td>
-              {killers ? <td className="hide-m wraptext">{(killers[x.week] || []).map((k) => whoLabel(k)).join(', ') || '–'}</td> : null}
-            </tr>))}</tbody>
-          <tfoot><tr>
-            <td>Total</td>
-            <td>{`${t.cashed} cashed · ${t.busted} busted` + (t.open ? ` · ${t.open} open` : '') + (t.unknown ? ` · ${t.unknown} unknown` : '')}</td>
-            <td className="hide-m" />
-            {showPayer ? <td className="hide-m" /> : null}
-            <td className="r num">{fmtMoney(t.stakeListed)}</td>
-            <td className="r num">{fmtMoney(t.payouts)}</td>
-            <td className="r num hide-m"><span className="hypo">{fmtMoney(t.hypothetical)}</span></td>
-            {killers ? <td className="hide-m" /> : null}
-          </tr></tfoot>
-        </table></div></Fold>
-        <StakeReturnChart tickets={tickets} />
       </div>
     </section>
   );

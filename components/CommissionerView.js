@@ -1,5 +1,5 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLeague } from './LeagueProvider';
 import { Page } from './Topbar';
 import { ident } from '../lib/ident.mjs';
@@ -15,6 +15,9 @@ import { withoutMergedPayments } from '../lib/payments.mjs';
 import { weekToRows } from '../lib/week-rows.mjs';
 import { applyProof, attachSlip, proofStatus, SLIP_MAX_BYTES } from '../lib/slip-proof.mjs';
 import CommishPicks from './CommishPicks';
+import { DiscrepancyCard } from './Dashboard';
+import { cachedHistory, loadHistory } from '../lib/history.mjs';
+import { reconcile } from '../lib/reconcile.mjs';
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
@@ -515,12 +518,19 @@ export default function CommissionerView() {
           <p className="muted small commish__hint">{current.hint}</p>
           <div role="tabpanel" id={'cpanel-' + tab} aria-labelledby={'ctab-' + tab} className="commish__panel">
             {tab === 'picks' ? <CommishPicks store={store} onTicket={() => choose('ticket')} /> : null}
-            {tab === 'ticket' ? <WeekEditor store={store} /> : null}
+            {tab === 'ticket' ? <><WeekEditor store={store} /><DataChecks weeks={state.weeks} /></> : null}
             {tab === 'league' ? <><NicknameEditor store={store} /><ClaudeRecap store={store} /><LeagueSettings store={store} /></> : null}
           </div>
         </>)}
     </Page>
   );
+}
+
+/** Where the league database and the old history file disagree. Renders nothing when they match. */
+function DataChecks({ weeks }) {
+  const [history, setHistory] = useState(cachedHistory());
+  useEffect(() => { let live = true; loadHistory().then((h) => { if (live) setHistory(h); }); return () => { live = false; }; }, []);
+  return history ? <DiscrepancyCard result={reconcile({ weeks }, history)} /> : null;
 }
 
 /** Claude recap: draft a weekly recap and fresh nicknames from recorded results. Nothing is posted;

@@ -363,13 +363,6 @@ tr[onclick]{cursor:pointer}
 .slipthumb{display:flex;flex-direction:column;gap:4px;margin-top:6px;color:inherit;text-decoration:none;min-height:44px}.slipthumb img{display:block;max-width:100%;width:160px;max-height:220px;object-fit:cover;object-position:top;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface-0)}
 tfoot td{font-weight:600;border-top:1px solid var(--line-strong)}
 .chart--wide{max-width:720px}
-.badges-group{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
-.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
-.badge{border:1px solid var(--line);border-radius:var(--radius-md);padding:10px 12px;background:var(--surface-200);display:flex;flex-direction:column;gap:3px}
-.badge__name{font:700 13px/16px var(--font-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--accent2)}
-.badge__who{font:600 18px/22px var(--font-display)}
-.badge__detail{font-size:14px}
-.badge__what{font-size:13px;line-height:17px}
 .recap{white-space:pre-wrap}
 
 .paychips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
@@ -501,11 +494,6 @@ main#view > *{min-width:0;margin-top:0;margin-bottom:0}
   /* Phones: nothing under 12px, and the small ? buttons get a 40px hit area. */
   th,.pill,.label,small,.fin__y,.infotip__btn{font-size:13px!important}
   .two{gap:12px}
-  .badges{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-  .badge{padding:8px 10px}
-  .badge__who{font-size:15px;line-height:19px}
-  .badge__detail{font-size:13px}
-  .badges-group{margin-bottom:10px}
 }
 
 /* Week: one dot per leg, pinned under the top on phones during games. */
@@ -544,8 +532,8 @@ main#view > *{min-width:0;margin-top:0;margin-bottom:0}
 :root[data-theme="light"]{--shadow-1:0 1px 2px rgba(21,34,48,.06),0 8px 24px -18px rgba(21,34,48,.25)}
 .card{box-shadow:var(--shadow-1)}
 .num,.stat__value,td.num{font-variant-numeric:tabular-nums}
-.stat,.badge,.champ{transition:border-color .16s var(--ease-out),transform .16s var(--ease-out)}
-@media (hover:hover){.stat:hover,.badge:hover,.champ:hover{border-color:var(--line-strong)}}
+.stat,.champ{transition:border-color .16s var(--ease-out),transform .16s var(--ease-out)}
+@media (hover:hover){.stat:hover,.champ:hover{border-color:var(--line-strong)}}
 
 /* Hero: a little more presence without changing the palette. */
 .hero{position:relative;overflow:hidden;background:radial-gradient(120% 140% at 0% 0%,color-mix(in srgb,var(--brand) 14%,transparent),transparent 55%),linear-gradient(100deg,var(--hero-tint,transparent),transparent 70%),var(--surface-100)}
@@ -566,7 +554,6 @@ main#view > *{min-width:0;margin-top:0;margin-bottom:0}
 .seg{display:inline-flex;gap:2px;padding:3px;background:var(--surface-200);border-radius:var(--radius-pill)}
 .seg__btn{font:600 13px/18px var(--font-sans);border:0;background:transparent;color:var(--ink-muted);padding:6px 12px;border-radius:var(--radius-pill);cursor:pointer;min-height:44px;white-space:nowrap}
 .seg__btn[aria-pressed="true"]{background:var(--surface-100);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.25)}
-.badges__note{margin:10px 0 0;font-size:13px}
 
 /* Lineage: phones get the short name so tiles stay one line. */
 .champ__nick{display:none}
@@ -632,7 +619,7 @@ details.manual>summary{cursor:pointer;font-weight:600;color:var(--ink-muted);pad
 details.manual[open]>summary{margin-bottom:10px}
 details.manual>.row{margin-bottom:12px}
 
-@media (prefers-reduced-motion:reduce){.lpanel,.skel__bar{animation:none}.line,.stat,.badge,.champ{transition:none}}
+@media (prefers-reduced-motion:reduce){.lpanel,.skel__bar{animation:none}.line,.stat,.champ{transition:none}}
 .pickbar .btn{white-space:nowrap;flex:0 0 auto}
 .lineboard__started{margin:0;font-size:13px}
 .schart__line{opacity:.32}
@@ -1018,7 +1005,7 @@ body:has(.a2hs) .host__launch{display:none}
 
 /* UI polish rules (2026-12-22). Last in the file so it wins over the earlier rounds.
  * Labels and table headers in sentence case. Capitals stay on the wordmark and page titles only: that is the league's look. */
-th,.chip,.badge__name,.chatline__who,.rivalry__pair,.finpair__name,.meter__lab,.elo-now__item,.hero__state,.ohead__n,.schart__end,.hypo small{text-transform:none;letter-spacing:0}
+th,.chip,.chatline__who,.rivalry__pair,.finpair__name,.meter__lab,.elo-now__item,.hero__state,.ohead__n,.schart__end,.hypo small{text-transform:none;letter-spacing:0}
 .chip,.elo-now__item,.meter__lab,.finpair__name{font-family:var(--font-sans)}
 /* Long copy reads at regular weight, with room under the control above it. */
 .receipt{margin-top:16px;font-weight:400;line-height:24px}
@@ -1078,7 +1065,25 @@ td .pill--sample{border:0;padding:0;color:var(--ink-muted);font-weight:400}
 .halves__look{align-self:flex-start}
 .lookback{display:flex;flex-direction:column;gap:16px;margin-top:24px;scroll-margin-top:72px}
 .lookback[hidden]{display:none}
+.plain--page{margin-bottom:32px}
+.plain--page .verdict__head{font-size:clamp(36px,4.4vw,56px);line-height:1}
+.only-m{display:none}
+.awards{list-style:none;margin:0;padding:0}
+.awards li{display:flex;justify-content:space-between;align-items:last baseline;gap:16px;padding:14px 0}
+.awards li + li{border-top:1px solid var(--line)}
+.awards li > div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.awards__label,.awards__now{font-size:14px;line-height:20px;color:var(--ink-muted)}
+.awards__who{font:600 24px/28px var(--font-display)}
+.awards__val{text-align:right;font-size:16px;line-height:22px;font-variant-numeric:tabular-nums}
+.awards__seg{align-self:flex-start}
 @media (max-width:719px){
+  .plain--page .verdict__head{font-size:40px}
+  :is(th,td).only-m{display:table-cell}
+  .plain--page .hide-m:first-child + *{padding-left:0}
+  .plain--page :is(th,td):has(+ .hide-m:last-child){padding-right:0}
+  .plain--page :is(th,td):not(:first-child,.hide-m:first-child + *){padding-left:4px}
+  .plain--page :is(th,td):not(:last-child,:has(+ .hide-m:last-child)){padding-right:4px}
+  .short--5:not(.short--open) tbody tr:nth-child(n+6){display:none}
   .race :is(th,td){padding-left:4px;padding-right:4px}
   .race td.num{font-size:15px}
   .race td:not(.r){overflow-wrap:normal}
