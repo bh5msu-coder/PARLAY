@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { weekShareText } from '../lib/share-card.mjs';
 import { useLeague } from './LeagueProvider';
 import { Page } from './Topbar';
@@ -25,8 +25,8 @@ import PickChanges from './PickChanges';
 import TicketImageButton from './TicketImageButton';
 import { sweatOn } from '../lib/sweat.mjs';
 import QuickPick from './QuickPick';
-import PlayoffRace from './PlayoffRace';
-import { parlaySeasonOver, SEASON_OVER_TEXT } from '../lib/parlay-season.mjs';
+import PlayoffsHome from './PlayoffsHome';
+import { parlaySeasonOver } from '../lib/parlay-season.mjs';
 
 const TONE = { won: 'win', lost: 'loss', live: 'live', push: 'push' };
 
@@ -253,6 +253,7 @@ function WeekTabs({ store }) {
 export default function WeekView() {
   const store = useLeague();
   const { state } = store;
+  const [looking, setLooking] = useState(false);
   if (!state.ready) return <Page title="This week’s parlay" skeleton="week" />;
   const n = state.selectedWeek || (state.nfl && state.nfl.active);
   const week = (n && store.weekRecord(n)) || (state.weeks.length ? state.weeks[state.weeks.length - 1] : null);
@@ -315,10 +316,8 @@ export default function WeekView() {
   }
 
   // A week the commissioner marked as never placed: no live ticket, no legs to sweat. Say so plainly.
-  if (week.missed) {
-    return (
-      <Page title={`Week ${week.week} parlay`} sub="Not placed">
-        <WeekTabs store={store} />
+  const missed = week.missed ? (
+      <>
         <section className="card">
           <div className="card__head"><h2>No ticket this week</h2><span className="status status--unknown">Not placed</span></div>
           <div className="card__body"><p>{`The Week ${week.week} parlay was never submitted to a sportsbook, so there is nothing to grade or pay out.`}</p></div>
@@ -329,20 +328,11 @@ export default function WeekView() {
             <ol className="legs">{legs.map((l, i) => <li key={l.id || i} className="leg"><span className="label">{whoLabel(l.who)}</span><span>{l.label}</span></li>)}</ol>
           </section>) : null}
         <TicketFacts store={store} week={week} savedRows={null} need={participants} pending={false} s={null} />
-      </Page>
-    );
-  }
+      </>
+  ) : null;
 
-  const over = parlaySeasonOver(state.nfl);
-  return (
-    <Page title={over ? 'Playoffs' : `Week ${week.week} parlay`} sub={over ? '' : pending ? 'Picks are open' : `${participants}-way split`}>
-      {over ? <><PlayoffRace /><h2 className="race__next">Parlay season</h2></> : null}
-      <WeekTabs store={store} />
-      <ScoreNotice notice={scoreNotice(state.graded, { week: week.week, scope: 'week' })} onRetry={() => store.refreshScores(true)} />
-      {kick ? <p className="rules rules--warn">{kick}</p> : null}
-      {over ? <p className="rules rules--info">{SEASON_OVER_TEXT}</p> : null}
-      {state.weeksError ? <p className="rules rules--warn">{'Couldn\u2019t refresh the weeks just now, so this is the last copy loaded. ' + state.weeksError}</p> : null}
-
+  const detail = missed || (
+    <>
       <Verdict store={store} week={week} pending={pending} s={s} payers={payers} need={participants} hold={hold} graded={pending ? null : graded} recap={recap} />
 
       {pending ? null : <SweatBar graded={graded} />}
@@ -373,6 +363,36 @@ export default function WeekView() {
       {pending ? (
         <p className="muted small">{`${store.weekPayerNote(week)} · Season parlays ${seasonRecord(state.weeks, state.graded)} (cashed – busted)`}</p>
       ) : null}
+    </>
+  );
+  const notices = (
+    <>
+      <ScoreNotice notice={scoreNotice(state.graded, { week: week.week, scope: 'week' })} onRetry={() => store.refreshScores(true)} />
+      {kick ? <p className="rules rules--warn">{kick}</p> : null}
+    </>
+  );
+  const stale = state.weeksError ? <p className="rules rules--warn">{'Couldn\u2019t refresh the weeks just now, so this is the last copy loaded. ' + state.weeksError}</p> : null;
+
+  // Parlays are over: the season and the parlay share the page, and any ticket is one tap away.
+  if (parlaySeasonOver(state.nfl)) {
+    return (
+      <Page title="Playoffs" sub="">
+        {stale}
+        <ScoreNotice notice={scoreNotice(state.graded, { weeks: state.weeks.map((w) => w.week) })} onRetry={() => store.refreshScores(true)} />
+        <PlayoffsHome looking={looking} onLook={() => {
+          setLooking(!looking);
+          if (!looking) setTimeout(() => { const el = document.getElementById('look-back'); if (el) el.scrollIntoView({ block: 'start' }); }, 0);
+        }} />
+        <div id="look-back" className="lookback" hidden={!looking}>{looking ? <><h2 className="plain__h">Parlay weeks</h2><WeekTabs store={store} />{detail}</> : null}</div>
+      </Page>
+    );
+  }
+  return (
+    <Page title={`Week ${week.week} parlay`} sub={week.missed ? 'Not placed' : pending ? 'Picks are open' : `${participants}-way split`}>
+      <WeekTabs store={store} />
+      {week.missed ? null : notices}
+      {stale}
+      {detail}
     </Page>
   );
 }
