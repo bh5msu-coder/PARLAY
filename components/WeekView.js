@@ -25,6 +25,7 @@ import PickChanges from './PickChanges';
 import TicketImageButton from './TicketImageButton';
 import { sweatOn } from '../lib/sweat.mjs';
 import QuickPick from './QuickPick';
+import PlayoffRace from './PlayoffRace';
 import { parlaySeasonOver, SEASON_OVER_TEXT } from '../lib/parlay-season.mjs';
 
 const TONE = { won: 'win', lost: 'loss', live: 'live', push: 'push' };
@@ -332,12 +333,14 @@ export default function WeekView() {
     );
   }
 
+  const over = parlaySeasonOver(state.nfl);
   return (
-    <Page title={`Week ${week.week} parlay`} sub={pending ? 'Picks are open' : `${participants}-way split`}>
+    <Page title={over ? 'Playoffs' : `Week ${week.week} parlay`} sub={over ? '' : pending ? 'Picks are open' : `${participants}-way split`}>
+      {over ? <><PlayoffRace /><h2 className="race__next">Parlay season</h2></> : null}
       <WeekTabs store={store} />
       <ScoreNotice notice={scoreNotice(state.graded, { week: week.week, scope: 'week' })} onRetry={() => store.refreshScores(true)} />
       {kick ? <p className="rules rules--warn">{kick}</p> : null}
-      {parlaySeasonOver(state.nfl) ? <p className="rules rules--info">{SEASON_OVER_TEXT}</p> : null}
+      {over ? <p className="rules rules--info">{SEASON_OVER_TEXT}</p> : null}
       {state.weeksError ? <p className="rules rules--warn">{'Couldn\u2019t refresh the weeks just now, so this is the last copy loaded. ' + state.weeksError}</p> : null}
 
       <Verdict store={store} week={week} pending={pending} s={s} payers={payers} need={participants} hold={hold} graded={pending ? null : graded} recap={recap} />

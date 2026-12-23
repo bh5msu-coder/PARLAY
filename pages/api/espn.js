@@ -80,11 +80,27 @@ export function slimFfl(data, scoringPeriodId) {
   // Head-to-head pairings for this period (additive field; awayId is null on a bye).
   const matchups = [];
   const num = (v) => (v == null || v === '' || Number.isNaN(Number(v)) ? null : Number(v));
+  // ESPN playoff rounds can cover two weeks (matchupPeriods { 15: [15, 16] }), and then a side's total is both weeks added up.
+  const periodsOf = ((data.settings || {}).scheduleSettings || {}).matchupPeriods || {};
   for (const mu of data.schedule || []) {
     const period = mu.matchupPeriodId != null ? mu.matchupPeriodId : mu.scoringPeriodId;
-    if (period != null && Number(period) !== sp) continue;
+    const listed = (period != null && periodsOf[period]) || [];
+    const weeks = listed.length > 1 ? listed.map(Number) : null;
+    if (weeks ? !weeks.includes(sp) : period != null && Number(period) !== sp) continue;
+    // One week's points. In a two-week round only that week's own score counts, never the running total.
+    const side = (x) => {
+      if (!x) return null;
+      const live = num(x.totalPointsLive);
+      if (!weeks) return live != null ? live : num(x.totalPoints);
+      const by = x.pointsByScoringPeriod || {};
+      const own = num(by[sp]);
+      if (own != null) return own;
+      const before = weeks.filter((w) => w < sp).map((w) => num(by[w]));
+      if (live == null || !before.length || before.some((p) => p == null)) return null;
+      const now = live - before.reduce((a, p) => a + p, 0);
+      return now > 0.001 ? Math.round(now * 100) / 100 : null;
+    };
     if (mu.home && mu.home.teamId != null) {
-      const side = (x) => (x ? num(x.totalPointsLive != null && x.totalPointsLive !== '' ? x.totalPointsLive : x.totalPoints) : null);
       matchups.push({
         homeId: mu.home.teamId,
         awayId: mu.away && mu.away.teamId != null ? mu.away.teamId : null,
@@ -92,17 +108,13 @@ export function slimFfl(data, scoringPeriodId) {
         awayPoints: side(mu.away),
       });
     }
-    for (const side of ['home', 'away']) {
-      const s = mu[side];
-      if (!s || s.teamId == null) continue;
-      const row = teams[s.teamId] || (teams[s.teamId] = {
-        id: s.teamId, abbrev: '', team: '', owner: '', points: null,
+    for (const x of [mu.home, mu.away]) {
+      if (!x || x.teamId == null) continue;
+      const row = teams[x.teamId] || (teams[x.teamId] = {
+        id: x.teamId, abbrev: '', team: '', owner: '', points: null,
       });
       if (row.points != null && !Number.isNaN(row.points)) continue;
-      const live = s.totalPointsLive;
-      const tot = s.totalPoints;
-      if (live != null && live !== '' && !Number.isNaN(Number(live))) row.points = Number(live);
-      else if (tot != null && tot !== '' && !Number.isNaN(Number(tot))) row.points = Number(tot);
+      row.points = side(x);
     }
   }
   const standings = Object.values(teams).sort((a, b) => {

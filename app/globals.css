@@ -1045,3 +1045,25 @@ td .pill--sample{border:0;padding:0;color:var(--ink-muted);font-weight:400}
 }
 /* A live leg's detail ends with how it is going, so it gets a third line before it is cut. */
 .track__detail{-webkit-line-clamp:3;line-clamp:3}
+
+/* Fantasy title race on the home page in the playoffs. */
+.race{display:flex;flex-direction:column;gap:12px;padding:4px 0 8px}
+.race p{margin:0;max-width:62ch}
+.race th{background:none;padding-top:4px;border-bottom:1px solid var(--line-strong)}
+.race tbody tr:first-child td{border-top:0}
+.race td{font-size:16px;line-height:22px}
+.race b{font-weight:600}
+.race abbr{text-decoration:none}
+.race__total{font-weight:700}
+.race__live{margin-left:6px;color:var(--accent2)}
+.race__short,.race__back{display:none}
+.race__next{font:600 28px/32px var(--font-display);margin:24px 0 0}
+@media (max-width:719px){
+  .race__short{display:inline}
+  .race__back{display:block;white-space:nowrap;font-size:13px;line-height:18px;color:var(--ink-muted)}
+  .race th,.race td{padding-left:4px;padding-right:4px}
+  .race td.num{font-family:var(--font-sans);font-size:15px}
+  .race td:not(.r):not(.num):not(.rank){overflow-wrap:normal}
+  .race td.rank:not(.num){min-width:20px}
+  .race__live{display:block;margin:0}
+}
