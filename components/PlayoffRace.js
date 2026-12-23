@@ -19,17 +19,15 @@ export default function PlayoffRace() {
       <p className="verdict__lead">{line}</p>
       <div className="tablewrap"><table>
         <thead><tr>
-          <th><span className="hide-m">Place</span><span className="race__short" aria-hidden="true">#</span></th><th>Manager</th>
+          <th>Manager</th>
           {t.weeks.map((w) => <th key={w.week} className="r"><abbr title={`Week ${w.week}`}>{`Wk ${w.week}`}</abbr>{w.status === 'live' ? <span className="race__live">live</span> : null}</th>)}
-          <th className="r">Total</th><th className="r hide-m">Behind</th>
+          <th className="r">Total</th>
         </tr></thead>
         <tbody>{t.rows.map((r) => (
           <tr key={r.who} className={r.who === me ? 'me' : ''}>
-            <td className="rank">{(r.tied && t.started ? 'T' : '') + r.place}</td>
-            <td><b>{whoLabel(r.who)}</b><span className="race__back">{r.back ? `${r.back.toFixed(2)} back` : t.started ? 'Leading' : ''}</span></td>
+            <td><b>{whoLabel(r.who)}</b><span className="race__back">{r.back ? `${r.back.toFixed(2)} back` : !t.started ? '' : r.tied ? 'Tied for first' : t.done ? 'Champion' : 'Leading'}</span></td>
             {r.points.map((p, i) => <td key={i} className={'r num' + (p == null ? ' muted' : '')}>{pts(p)}</td>)}
             <td className="r num race__total">{pts(t.started ? r.total : null)}</td>
-            <td className="r num hide-m">{r.back ? r.back.toFixed(2) : '–'}</td>
           </tr>))}</tbody>
       </table></div>
     </section>
