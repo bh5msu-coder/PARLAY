@@ -81,7 +81,7 @@ function YouPicker() {
 
 /** Page header, Classic Banner (Canva option A): shield and the league wordmark, the nav (League, Chat,
  *  Parlay menu, Commissioner, theme), then the page title over a gold rule with its subtitle. */
-export default function Topbar({ title, sub }) {
+export default function Topbar({ title, sub, home }) {
   const { state } = useLeague();
   const hydrated = useHydrated();
   const ready = hydrated && state.ready;
@@ -116,9 +116,10 @@ export default function Topbar({ title, sub }) {
           <ThemeMenu />
         </div>
       </div>
-      {/* On League the wordmark already says it, so the page title is kept for screen readers only. */}
-      <div className={'titles' + (route === 'league' ? ' titles--home' : '')}>
-        <h1 className={route === 'league' ? 'sr-only' : undefined}>{title || 'Our Holm League'}</h1>
+      {/* On League the wordmark already says it, and the home page opens with its own headline, so there the page title is
+          kept for screen readers only. */}
+      <div className={'titles' + (route === 'league' ? ' titles--home' : home ? ' titles--bare' : '')}>
+        <h1 className={route === 'league' || home ? 'sr-only' : undefined}>{title || 'Our Holm League'}</h1>
         <span className="sub" aria-live="polite">{subText}</span>
       </div>
     </header>
@@ -126,15 +127,16 @@ export default function Topbar({ title, sub }) {
 }
 
 /** Wraps a page: renders the Topbar and, once data is loaded, the page body. */
-/** `early`: the page can paint before the store boots (League renders its lore from the server).
+/** `home`: the navy home page look (last section of globals.css) and no visible page title.
+ *  `early`: the page can paint before the store boots (League renders its lore from the server).
  *  `skeleton`: which placeholder layout to show until then (see Skeletons.js). */
-export function Page({ title, sub, children, early, skeleton }) {
+export function Page({ title, sub, children, early, skeleton, home }) {
   const { state } = useLeague();
   const hydrated = useHydrated();
   return (
     <>
-      <Topbar title={title} sub={sub} />
-      <main id="view">{(hydrated && state.ready) || early ? children : <PageSkeleton kind={skeleton} label={'Loading ' + (title || 'the page')} />}</main>
+      <Topbar title={title} sub={sub} home={home} />
+      <main id="view" className={home ? 'home' : undefined}>{(hydrated && state.ready) || early ? children : <PageSkeleton kind={skeleton} label={'Loading ' + (title || 'the page')} />}</main>
     </>
   );
 }

@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { weekShareText } from '../lib/share-card.mjs';
 import { useLeague } from './LeagueProvider';
 import { Page } from './Topbar';
@@ -10,7 +10,6 @@ import { StatusBadge } from './ui';
 import { fmtMoney, fmtOdds } from '../lib/format.mjs';
 import { ident, sitHandle, whoLabel } from '../lib/ident.mjs';
 import { summarizeParlay } from '../lib/weeks.mjs';
-import { seasonRecord } from '../lib/standings.mjs';
 import { weekStates, weekMoney } from '../lib/model.mjs';
 import { rule } from '../lib/rules.mjs';
 import InfoTip from './InfoTip';
@@ -23,16 +22,20 @@ import { DEFAULT_CHAT_URL } from '../lib/pick-form.mjs';
 import SweatBar from './SweatBar';
 import PickChanges from './PickChanges';
 import TicketImageButton from './TicketImageButton';
-import { sweatOn } from '../lib/sweat.mjs';
 import QuickPick from './QuickPick';
 import PlayoffsHome from './PlayoffsHome';
-import { parlaySeasonOver } from '../lib/parlay-season.mjs';
+import { Answers, PickYourself, SeasonTable, TicketTape, WeekBoard, WeekRules, WeekStrip } from './WeekHome';
+import { computeStandings, seasonRecord } from '../lib/standings.mjs';
+import { raceWeekStatus } from '../lib/playoff-race.mjs';
+import { finalTable, finishedWeeks, seasonTable, weekBoard } from '../lib/week-board.mjs';
+import { weekStory } from '../lib/week-story.mjs';
+import { isParlayWeek, LAST_PARLAY_WEEK, parlaySeasonOver } from '../lib/parlay-season.mjs';
 
 const TONE = { won: 'win', lost: 'loss', live: 'live', push: 'push' };
 
-/** Names for a sentence: "A, B and C", or the first four and "+N more". */
-function nameList(names) {
-  const shown = names.slice(0, 4).map((x) => whoLabel(x));
+/** Names for a sentence: "A, B and C", or the first `max` and "+N more". */
+function nameList(names, max = 4) {
+  const shown = names.slice(0, max).map((x) => whoLabel(x));
   const more = names.length - shown.length;
   if (more > 0) return shown.join(', ') + ` +${more} more`;
   return shown.length > 1 ? shown.slice(0, -1).join(', ') + ' and ' + shown[shown.length - 1] : shown.join('');
@@ -44,101 +47,30 @@ function myName(state) {
   return who ? ident.canonical(who) : '';
 }
 
-/** The top of This Week: one unboxed verdict that answers what week it is, how the ticket stands and what happens next.
- *  The tape under the headline is the ticket itself, one slot per leg (or per manager while picks are open). */
-function Verdict({ store, week, pending, s, payers, need, hold, graded, recap }) {
+/** The top of the week: your fantasy result and the ticket in two lines, then three short answers and the one button. */
+function WeekTop({ store, week, story, note, open, mine, stats, recap, ask }) {
   const { state } = store;
-  const clock = state.nfl && state.nfl.active === week.week ? state.nfl : null;
-  const pickOpen = pending && state.pick.week === week.week;
-  const rows = pickOpen ? state.pick.rows || [] : [];
-  const pickedSet = new Set(rows.map((r) => ident.canonical(r.who)));
-  const missing = pickOpen
-    ? ((state.pick.ticket && state.pick.ticket.missing) || (state.config.roster || []).filter((n) => !pickedSet.has(ident.canonical(n)))).map((n) => ident.canonical(n))
-    : [];
-  const me = myName(state);
-  const mine = me ? rows.find((r) => ident.canonical(r.who) === me) : null;
-  const stake = week.stake || 10;
-  const payLine = payers.length > 1
-    ? `${payers.map((x) => whoLabel(x)).join(' and ')} split the ${fmtMoney(stake)}`
-    : payers.length ? `${whoLabel(payers[0])} pays the ${fmtMoney(stake)}` : `${fmtMoney(stake)} stake · payer not set yet`;
-  const legCount = (week.legs || []).length;
-
-  let phase; let pill; let head; let lines; let tape = null;
-  if (s && (s.state === 'busted' || s.state === 'cashed')) {
-    phase = s.state;
-    pill = s.state === 'cashed' ? 'Cashed' : 'Busted';
-    head = s.state === 'cashed' ? `It cashed. ${s.won} of ${s.total}.` : `Busted. ${s.won} of ${s.total} hit.`;
-    const lostBy = (graded || []).filter((g) => g.state === 'lost').map((g) => whoLabel(g.leg.who));
-    const joined = lostBy.length > 1 ? lostBy.slice(0, -1).join(', ') + ' and ' + lostBy[lostBy.length - 1] : lostBy.join('');
-    lines = [s.state === 'cashed' ? 'Every leg came through.' : `Missed: ${joined || s.killers.map((k) => whoLabel(k)).join(', ')}.`,
-      clock ? `${payLine}. Next week opens when the last game is final.` : `${payLine}.`];
-  } else if (!pending && hold && !(s && s.live) && !(clock && clock.snapshot && !clock.snapshot.allFinal)) {
-    phase = 'settled';
-    pill = 'Not recorded';
-    head = 'Result not recorded.';
-    lines = ['No result was entered for this ticket.', `${payLine} · ${legCount} legs.`];
-  } else if (!pending) {
-    phase = s && s.live ? 'live' : 'locked';
-    pill = s && s.live ? 'Live' : 'Locked';
-    head = s && !hold ? (s.won + s.lost ? `${s.won} of ${s.total} hit.` : 'Ticket is in.') : 'Ticket is in.';
-    lines = [s && !hold ? [s.live ? `${s.live} live` : '', s.pending ? `${s.pending} to play` : ''].filter(Boolean).join(' · ') || 'Every leg is graded.' : hold ? 'Games still to play. Results not graded yet.' : 'Loading scores.',
-      `${payLine} · ${legCount} legs.`];
-  } else {
-    phase = 'open';
-    pill = 'Picks open';
-    const inCount = Math.max(0, need - missing.length);
-    if (me && mine) head = 'You\u2019re in.';
-    else if (me) head = 'You\u2019re not in yet.';
-    else head = `${inCount} of ${need} picks in.`;
-    lines = [clock && clock.firstKickLabel ? `Locks at first kick, ${clock.firstKickLabel}.` : 'Locks at kickoff.',
-      [payLine, missing.length ? `Still need ${nameList(missing)}` : ''].filter(Boolean).join(' · ') + '.'];
-    if (mine) lines.unshift(`Your pick: ${(mine.leg && mine.leg.label) || 'saved'}.`);
-  }
-
-  if (phase === 'open' && pickOpen) {
-    const roster = (state.config.roster || []).map((n) => ident.canonical(n));
-    if (roster.length) tape = roster.map((n) => ({ who: n, k: pickedSet.has(n) ? 'in' : 'waiting' }));
-  } else if (graded && graded.length && !sweatOn(graded)) {
-    const d = legDotsSummary(graded);
-    tape = graded.map((g, i) => ({ who: g.leg.who, k: d.dots[i] }));
-  }
-  const tapeText = phase === 'open'
-    ? [`${tape ? tape.filter((t) => t.k === 'in').length : 0} in`, missing.length ? `${missing.length} waiting` : ''].filter(Boolean).join(' · ')
-    : tape ? (() => { const d = legDotsSummary(graded); return [`${d.won} hit`, d.lost ? `${d.lost} lost` : '', d.live ? `${d.live} live` : '', d.open ? `${d.open} to play` : ''].filter(Boolean).join(' · '); })() : '';
-  const KN = { won: 'hit', lost: 'lost', live: 'live', push: 'push', open: 'to play', in: 'pick in', waiting: 'waiting' };
-
   const share = () => {
     const url = window.location.origin + '/week';
-    const text = recap && recap.settled
-      ? recap.text + '\n\nHolm chat: ' + (state.config.chat || DEFAULT_CHAT_URL)
-      : weekShareText({ week: week.week, status: phase === 'open' ? `${pill} · ${lines[lines.length - 1]}` : `${head} ${lines[0]}`, odds: phase === 'open' ? '' : week.odds, url });
+    const chat = '\n\nHolm chat: ' + (state.config.chat || DEFAULT_CHAT_URL);
+    const text = recap && recap.settled ? recap.text + chat : weekShareText({ week: week.week, status: `${story.second} ${stats}`.trim(), odds: open ? '' : week.odds, url });
     window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
   };
   const copy = async () => { try { await navigator.clipboard.writeText(recap.text); toast('Recap copied'); } catch (e) { toast('Copy failed'); } };
-
+  const pick = () => {
+    state.pick.boardOpen = true; store.emit();
+    setTimeout(() => { const el = document.getElementById('pick'); if (el) el.scrollIntoView({ block: 'start' }); }, 0);
+  };
   return (
-    <section className={'verdict verdict--' + phase} aria-label="This week">
-      <div className="verdict__meta">
-        {phase === 'busted' || phase === 'cashed' ? null : <span className={'verdict__pill verdict__pill--' + phase}>{pill}</span>}
-        <span>{[clock ? 'This week' : null, `Week ${week.week}`, week.book || null, week.odds && phase !== 'open' ? fmtOdds(week.odds) : null].filter(Boolean).join(' · ')}</span>
-      </div>
-      <h2 className="verdict__head">{head}</h2>
-      {tape ? (
-        <a className="legtape" href={phase === 'open' ? '#pick' : '#legs'} aria-label={`${phase === 'open' ? 'Picks' : 'Legs'}: ${tapeText}`}>
-          <span className="legtape__slots">{tape.map((t, i) => <span key={i} className={'legtape__slot legtape__slot--' + t.k} data-who={whoLabel(t.who)} title={`${whoLabel(t.who)}: ${KN[t.k] || t.k}`} />)}</span>
-          <span className="legtape__text">{tapeText}</span>
-        </a>
-      ) : null}
-      <div className="verdict__lines">{lines.filter(Boolean).map((l, i) => <p key={i} className={i === 0 ? 'verdict__lead' : 'verdict__note'}>{l}</p>)}</div>
-      <div className="verdict__actions">
-        {phase === 'open' ? (
-          <button className="btn btn--cta" type="button" onClick={() => {
-            state.pick.boardOpen = true; store.emit();
-            setTimeout(() => { const el = document.getElementById('pick'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 0);
-          }}>{mine ? 'Change my pick' : 'Make my pick'}</button>
-        ) : null}
-        <button className={'btn ' + (phase === 'open' ? 'btn--ghost' : 'btn--secondary')} type="button" onClick={share}>{recap && recap.settled ? 'Share recap' : 'Share to WhatsApp'}</button>
-        {recap && recap.settled ? <button className="btn btn--ghost" type="button" onClick={copy}>Copy</button> : null}
+    <section className="htop" aria-label={`Week ${week.week}`}>
+      <h2 className="htop__head"><span>{story.first}</span> <span>{story.second}</span></h2>
+      <p className="htop__sub">{note}</p>
+      {ask ? <PickYourself>Pick yourself to see your matchup and your leg.</PickYourself> : null}
+      {story.answers.length ? <Answers items={story.answers} /> : null}
+      <div className="htop__actions">
+        {open ? <button className="btn btn--big" type="button" onClick={pick}>{mine ? 'Change my pick' : 'Make my pick'}</button> : null}
+        <button className={open ? 'btn btn--secondary' : 'btn btn--big'} type="button" onClick={share}>{recap && recap.settled ? 'Share recap' : 'Share to WhatsApp'}</button>
+        {recap && recap.settled ? <button className="btn btn--secondary" type="button" onClick={copy}>Copy recap</button> : null}
       </div>
     </section>
   );
@@ -223,43 +155,19 @@ function LegRow({ g, week, dead, you }) {
   );
 }
 
-/** One dot per leg: hit, lost, live, push or still to play, with the next kickoff. Sticks under the top on phones. */
-export function legDotsSummary(graded, now = Date.now()) {
-  const dots = graded.map((g) => (g.state === 'won' ? 'won' : g.state === 'lost' ? 'lost' : g.state === 'live' ? 'live' : g.state === 'push' || g.state === 'void' ? 'push' : 'open'));
-  const count = (k) => dots.filter((d) => d === k).length;
-  const next = graded
-    .filter((g) => g.state !== 'won' && g.state !== 'lost' && g.state !== 'live' && g.leg.gameDate && Date.parse(g.leg.gameDate) > now)
-    .map((g) => Date.parse(g.leg.gameDate)).sort((a, b) => a - b)[0];
-  return { dots, won: count('won'), lost: count('lost'), live: count('live'), open: count('open'), next: next || null };
-}
-
-function WeekTabs({ store }) {
-  const { state } = store;
-  const ref = useRef(null);
-  // The chip row scrolls sideways on a phone; bring the selected week into view instead of leaving it cut off.
-  useEffect(() => {
-    const el = ref.current && ref.current.querySelector('[aria-selected="true"]');
-    if (el && ref.current.scrollWidth > ref.current.clientWidth) ref.current.scrollLeft = el.offsetLeft - (ref.current.clientWidth - el.offsetWidth) / 2;
-  }, [state.selectedWeek]);
-  return (
-    <div className="tabs" role="tablist" aria-label="Weeks" ref={ref}>
-      {store.weekTabNumbers().map((n) => (
-        <button key={n} className="tab" role="tab" type="button" aria-selected={n === state.selectedWeek ? 'true' : 'false'} onClick={() => store.selectWeek(n)}>{'Wk ' + n}</button>
-      ))}
-    </div>
-  );
-}
-
 export default function WeekView() {
   const store = useLeague();
   const { state } = store;
   const [looking, setLooking] = useState(false);
-  if (!state.ready) return <Page title="This week’s parlay" skeleton="week" />;
+  if (!state.ready) return <Page title="This week’s parlay" skeleton="week" home />;
   const n = state.selectedWeek || (state.nfl && state.nfl.active);
-  const week = (n && store.weekRecord(n)) || (state.weeks.length ? state.weeks[state.weeks.length - 1] : null);
+  const over = parlaySeasonOver(state.nfl);
+  // A finished week with no ticket on file still has its fantasy scores.
+  const noFile = n && !store.weekRecord(n) && isParlayWeek(n) && finishedWeeks(state.nfl).includes(n) ? { week: n, legs: [], missed: true, noFile: true } : null;
+  const week = (n && store.weekRecord(n)) || noFile || (state.weeks.length ? state.weeks[state.weeks.length - 1] : null);
   if (!week) {
     return (
-      <Page title="No tickets yet" sub="The commissioner adds the first week from the Commissioner tab.">
+      <Page title="No tickets yet" sub="The commissioner adds the first week from the Commissioner tab." home>
         <div className="card"><div className="empty">No weeks yet. The commissioner adds the first one. <Link href="/commissioner">Add a week</Link></div></div>
       </Page>
     );
@@ -316,7 +224,7 @@ export default function WeekView() {
   }
 
   // A week the commissioner marked as never placed: no live ticket, no legs to sweat. Say so plainly.
-  const missed = week.missed ? (
+  const missed = week.missed ? week.noFile ? <></> : (
       <>
         <section className="card">
           <div className="card__head"><h2>No ticket this week</h2><span className="status status--unknown">Not placed</span></div>
@@ -331,17 +239,71 @@ export default function WeekView() {
       </>
   ) : null;
 
-  const detail = missed || (
-    <>
-      <Verdict store={store} week={week} pending={pending} s={s} payers={payers} need={participants} hold={hold} graded={pending ? null : graded} recap={recap} />
+  // The fantasy side of the same week.
+  const me = myName(state);
+  const status = raceWeekStatus(week.week, state.nfl);
+  const board = weekBoard(store.fantasyGames(week.week));
+  const boards = finishedWeeks(state.nfl).map((w) => ({ week: w, board: weekBoard(store.fantasyGames(w)) }));
+  const before = boards.filter((b) => b.week < week.week && b.board && b.board.scored).map((b) => b.board);
+  const tableBefore = seasonTable(before);
+  const usual = before.length ? before.reduce((a, b) => a + b.median, 0) / before.length : null;
+  const pickOpen = pending && state.pick.week === week.week;
+  const picks = pickOpen ? state.pick.rows || [] : [];
+  const roster = (state.config.roster || []).map((x) => ident.canonical(x));
+  const legOf = {};
+  if (pending) for (const r of picks) legOf[ident.canonical(r.who)] = { label: (r.leg && r.leg.label) || 'Saved', state: 'in' };
+  else if (!week.missed) for (const g of graded) {
+    const who = ident.canonical(g.leg.who);
+    legOf[who] = { label: g.leg.label || '', state: g.state === 'pending' && (hold || g.detail === 'Loading…') ? (hold ? 'unknown' : 'pending') : g.state };
+  }
+  const waiting = roster.filter((x) => !legOf[x]);
+  const stake = week.stake || 10;
+  const payLine = payers.length > 1 ? `${nameList(payers)} split the ${fmtMoney(stake)}.` : payers.length ? `${whoLabel(payers[0])} pays the ${fmtMoney(stake)}.` : `${fmtMoney(stake)} stake. The payer is not set yet.`;
+  const settled = s && (s.state === 'busted' || s.state === 'cashed');
+  const phase = week.missed ? 'none' : pending ? 'open' : settled ? s.state : hold && status === 'final' ? 'unrecorded' : s && (s.live || s.won + s.lost) ? 'live' : 'in';
+  const person = me ? ident.person(me) : null;
+  const story = weekStory({
+    week: week.week, status, board, me, table: tableBefore, usual, label: whoLabel,
+    ticket: { phase, noFile: !!week.noFile, left: s ? s.pending + s.live : 0, won: s ? s.won : 0, total: s ? s.total : legs.length, inCount: Math.max(0, participants - waiting.length), need: participants, stakeLine: payLine,
+      sitsOut: !!(person && person.abstain), mine: me && legOf[me] ? { label: legOf[me].label, state: pending ? '' : legOf[me].state } : null },
+  });
+  const clock = state.nfl && state.nfl.active === week.week ? state.nfl : null;
+  const note = [`Week ${week.week}${status === 'final' ? ', final' : status === 'live' ? ', being played now' : ''}.`,
+    pending && !over ? (clock && clock.firstKickLabel ? `Picks lock at first kick, ${clock.firstKickLabel}.` : 'Picks lock at kickoff.') : '',
+    pending && waiting.length ? `Waiting on ${nameList(waiting)}.` : ''].filter(Boolean).join(' ');
+  const weeksStrip = Array.from({ length: LAST_PARLAY_WEEK }, (_, i) => i + 1).map((w) => {
+    const b = (boards.find((x) => x.week === w) || {}).board;
+    const row = b && b.scored && me ? b.rows.find((r) => r.who === me) : null;
+    const g = state.graded[w] ? state.graded[w].graded.find((x) => ident.canonical(x.leg.who) === me) : null;
+    return { week: w, open: !!store.weekRecord(w) || boards.some((x) => x.week === w), beat: row ? row.beat : null, above: row ? row.above : null, bet: g && (g.state === 'won' || g.state === 'lost') ? g.state === 'won' : null };
+  });
+  const missedBy = (graded || []).filter((g) => g.state === 'lost').map((g) => ident.canonical(g.leg.who));
+  const strip = <WeekStrip me={me} weeks={weeksStrip} selected={week.week} onPick={(w) => store.selectWeek(w)} />;
 
-      {pending ? null : <SweatBar graded={graded} />}
+  const detail = (
+    <>
+      <WeekTop store={store} week={week} story={story} note={note} open={pickOpen} mine={!!(me && legOf[me])} stats={pending ? payLine : ''} recap={recap} ask={!me} />
+      {pending || week.missed ? null : <SweatBar graded={graded} />}
 
       {pending && state.pick.week === week.week ? <QuickPick /> : null}
 
       {savedRows ? <PickChanges week={week.week} rows={savedRows} /> : null}
 
-      {pending ? null : (
+      {over ? null : strip}
+
+      {board ? <WeekBoard week={week.week} status={status} board={board} legs={legOf} me={me} table={tableBefore} usual={usual} open={pending} hasTicket={!week.missed} />
+        : <p className="muted">{`Fantasy scores for Week ${week.week} haven\u2019t loaded.`}</p>}
+
+      {week.missed ? null : <TicketTape title={`Week ${week.week} ticket`}
+        slots={pending ? roster.map((who) => ({ who, state: legOf[who] ? 'in' : 'waiting' })) : graded.map((g) => ({ who: ident.canonical(g.leg.who), state: legOf[ident.canonical(g.leg.who)].state }))}
+        facts={[['Stake', payers.length ? `${fmtMoney(stake)} from ${nameList(payers)}` : fmtMoney(stake)],
+          ...(!pending && week.toPay ? [[s && s.state === 'busted' ? 'Would have paid' : 'Pays if it hits', fmtMoney(week.toPay)]] : []),
+          ...(missedBy.length ? [['Missed', nameList(missedBy, 11)]] : []),
+          ...(pending && waiting.length ? [['Waiting on', nameList(waiting)]] : [])]} />}
+
+      {missed}
+
+      {pending || week.missed ? null : (
         <div className="weekgrid">
           <section className="card" id="legs">
             <div className="card__head"><h2>Legs</h2><span className="sub">{gr && gr.error ? 'Live scores unavailable' : 'Live during games'}</span></div>
@@ -373,26 +335,31 @@ export default function WeekView() {
   );
   const stale = state.weeksError ? <p className="rules rules--warn">{'Couldn\u2019t refresh the weeks just now, so this is the last copy loaded. ' + state.weeksError}</p> : null;
 
-  // Parlays are over: the season and the parlay share the page, and any ticket is one tap away.
-  if (parlaySeasonOver(state.nfl)) {
+  // The regular season is over: the playoff card leads, and any past week is one tap away.
+  if (over) {
     return (
-      <Page title="Playoffs" sub="">
+      <Page title="Playoffs" sub="" home>
         {stale}
         <ScoreNotice notice={scoreNotice(state.graded, { weeks: state.weeks.map((w) => w.week) })} onRetry={() => store.refreshScores(true)} />
         <PlayoffsHome looking={looking} onLook={() => {
           setLooking(!looking);
           if (!looking) setTimeout(() => { const el = document.getElementById('look-back'); if (el) el.scrollIntoView({ block: 'start' }); }, 0);
         }} />
-        <div id="look-back" className="lookback" hidden={!looking}>{looking ? <><h2 className="plain__h">Parlay weeks</h2><WeekTabs store={store} />{detail}</> : null}</div>
+        <div id="look-back" className="lookback" hidden={!looking}>{looking ? <>{strip}{detail}</> : null}</div>
       </Page>
     );
   }
+  const all = boards.map((b) => b.board).filter((b) => b && b.scored);
+  const table = all.length === LAST_PARLAY_WEEK ? finalTable() : seasonTable(all);
+  const through = table.length ? table[0].weeks : 0;
+  const bets = Object.fromEntries(computeStandings(state.weeks.filter((w) => w.week <= through), state.graded, state.config, (w) => store.weekPayers(w)).map((r) => [r.who, r]));
   return (
-    <Page title={`Week ${week.week} parlay`} sub={week.missed ? 'Not placed' : pending ? 'Picks are open' : `${participants}-way split`}>
-      <WeekTabs store={store} />
+    <Page title={`Week ${week.week}`} sub="" home>
       {week.missed ? null : notices}
       {stale}
       {detail}
+      {table.length ? <SeasonTable title={`Standings through Week ${through}`} rows={table} bets={bets} me={me} /> : null}
+      <WeekRules />
     </Page>
   );
 }
