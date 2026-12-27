@@ -1,6 +1,6 @@
 ---
 name: design-polish
-description: Visual UI design and polish rules: typography and text layout, color and 60-30-10 balance, buttons/forms/empty states, spacing and shadows, landing-page hero fixes, backgrounds and texture, UX laws, and precise design vocabulary. Use when designing, building, restyling, or reviewing any web/app interface, landing page, or dashboard so it avoids generic AI-looking design. For animation and micro-interactions use motion-design; for tab bars and named app components use mobile-app-ui.
+description: "Visual UI design and polish rules: typography and text layout, color and 60-30-10 balance, buttons/forms/empty states, spacing and shadows, landing-page hero fixes, backgrounds and texture, UX laws, and precise design vocabulary. Use when designing, building, restyling, or reviewing any web/app interface, landing page, or dashboard so it avoids generic AI-looking design. For animation and micro-interactions use motion-design; for tab bars and named app components use mobile-app-ui."
 ---
 
 # Design Polish
@@ -209,6 +209,29 @@ Website nav patterns that don't read as AI-generated (Den Kravchu):
 - **Curtain menu** — a full-screen curtain drops, then oversized
   links appear.
 - **Search drop** — search/catalog panel drops in from the top.
+
+## Website polish checklist
+
+Small fixes that stop a site looking vibe-coded (Nathan Cole):
+
+- Fewer alignment hairlines — don't box everything in borders.
+- Add meta tags + a social preview (OG) image.
+- Keep animations at or above ~24fps; jank reads as cheap.
+- Keep all shades on the same hue (see Color).
+- Never let button text wrap.
+- Eased gradients, never linear ones with a hard stop.
+- Slashed zeros in code/mono contexts so 0 ≠ O.
+- Fade overlapping elements in as one group, not layer by layer.
+- Let highlights/marker effects extend slightly past the text.
+- Use the project's design system instead of inventing styles.
+- Never remove the focus ring (accessibility + polish).
+- Nothing scrolls sideways — kill horizontal overflow.
+- No thin font weights on small text.
+- Show urgency in words, not just red color.
+- Use `svh` units so mobile pages don't jump as browser chrome
+  shows/hides.
+- Tint shadows on colored backgrounds (see Color).
+- Hang quote marks outside the text block (hanging punctuation).
 
 ## Before finishing
 

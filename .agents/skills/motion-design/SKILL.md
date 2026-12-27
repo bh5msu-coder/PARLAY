@@ -1,6 +1,6 @@
 ---
 name: motion-design
-description: UI animation and motion rules: animation principles, 40 named motion effects (zoom through, pop-in, text scramble, shared element transition and more), named micro-interactions AI skips unless asked (arrow relay, letter roll, selection hop), premium motion specs with exact timings/scales, and premium UI animations to request by name. Use when adding, specifying, or reviewing animation, transitions, hover/press feedback, loaders, or any interface motion.
+description: "UI animation and motion rules: animation principles, 40 named motion effects (zoom through, pop-in, text scramble, shared element transition and more), named micro-interactions AI skips unless asked (arrow relay, letter roll, selection hop), premium motion specs with exact timings/scales, and premium UI animations to request by name. Use when adding, specifying, or reviewing animation, transitions, hover/press feedback, loaders, or any interface motion."
 ---
 
 # Motion Design
@@ -199,6 +199,28 @@ Heavier, site-defining effects — use one per page, not all of them:
   secondary motion lagging behind (cloth/sleeves swing).
 - **3D product flip** — click spins the product; label swaps mid-turn.
 - **3D hover tilt** — CSS perspective tilts the image with the cursor.
+
+
+More showpiece effects (part 2):
+
+- **Particle morph** — scroll morphs a particle form into another
+  (orb → spiral galaxy).
+- **Wind simulation** — a click sends a gust through a field of
+  objects (e.g. 210 seats ripple).
+- **Interactive grass** — cursor bends hundreds of thousands of grass
+  blades; they spring back.
+- **Pixel transition** — squares fill the screen in a ragged wave,
+  then clear to the next scene.
+- **Motion-blurred trail** — shader passes smear imagery along the
+  cursor's path.
+- **Displacement hover** — SVG displacement filter warps a photo
+  while hovered.
+- **Stacking sections** — next section slides over the previous,
+  which shrinks beneath it.
+- **Horizontal scroll** — pinned panel converts vertical scroll into
+  sideways travel.
+- **Scroll text fill** — letters fill with color one by one as you
+  scroll.
 
 ## Preloaders & loading screens
 

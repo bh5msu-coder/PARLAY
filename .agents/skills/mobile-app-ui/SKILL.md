@@ -1,6 +1,6 @@
 ---
 name: mobile-app-ui
-description: Mobile app interface rules: tab-bar and mobile navigation upgrades (floating pill bar, thumb-zone search, shrinking bar, swipe between tabs) and app components to request by name (picker wheel, action sheet, avatar stack, context menu and more). Use when designing or building mobile app screens, navigation, or native-feeling components. Pair with design-polish for visual rules and motion-design for animation.
+description: "Mobile app interface rules: tab-bar and mobile navigation upgrades (floating pill bar, thumb-zone search, shrinking bar, swipe between tabs) and app components to request by name (picker wheel, action sheet, avatar stack, context menu and more). Use when designing or building mobile app screens, navigation, or native-feeling components. Pair with design-polish for visual rules and motion-design for animation."
 ---
 
 # Mobile App UI

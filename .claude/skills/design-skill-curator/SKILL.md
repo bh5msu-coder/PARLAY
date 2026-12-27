@@ -1,6 +1,6 @@
 ---
 name: design-skill-curator
-description: Add new design, polish, or motion videos/reels to Brad's design skills (design-polish, motion-design, mobile-app-ui). Use whenever Brad sends a design/UI/animation video or link and wants it saved, added to the skills/rules, or turned into rules for future UI work. Covers extracting rules, deduplicating, classifying into the right skill, flagging inferred definitions, and recording sources.
+description: "Add new design, polish, or motion videos/reels to Brad's design skills (design-polish, motion-design, mobile-app-ui). Use whenever Brad sends a design/UI/animation video or link and wants it saved, added to the skills/rules, or turned into rules for future UI work. Covers extracting rules, deduplicating, classifying into the right skill, flagging inferred definitions, and recording sources."
 ---
 
 # Design Skill Curator
