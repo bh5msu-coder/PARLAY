@@ -1,56 +1,58 @@
 'use client';
 import { useLeague } from './LeagueProvider';
 import PlayoffRace from './PlayoffRace';
-import ShortTable from './ShortTable';
-import { FANTASY_SEASON } from '../lib/fantasy-season.mjs';
+import { Answers, Facts, HowItWorks, PickYourself, SeasonTable } from './WeekHome';
 import { fmtMoney } from '../lib/format.mjs';
 import { ident, whoLabel } from '../lib/ident.mjs';
 import { parlaySummary } from '../lib/parlay-summary.mjs';
+import { LAST_PARLAY_WEEK } from '../lib/parlay-season.mjs';
+import { raceOn } from '../lib/playoff-race.mjs';
+import { finalTable } from '../lib/week-board.mjs';
+import { ordinal } from '../lib/week-story.mjs';
 
-const points = (n) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const RULES = [
+  ['Top four get in', 'Regular season finish decides who plays. After that everyone starts at zero.'],
+  ['Three weeks, one total', 'Weeks 15, 16 and 17 are added together. The totals rank the four teams 1st to 4th.'],
+  ['Skip the ESPN bracket', 'ESPN still shows matchups. The four teams voted for total points, so those do not count.'],
+  [`Records stop at Week ${LAST_PARLAY_WEEK}`, 'No wins, median or parlay after that. Only the points count.'],
+];
 
-/** Home page once the parlays are done: the fantasy season on one side, the parlay season on the other. */
+/** Home page once the regular season is over: the playoff card on top, then the season and the parlay, frozen at Week 14. */
 export default function PlayoffsHome({ looking, onLook }) {
   const store = useLeague();
   const { state } = store;
   const me = state.config.you ? ident.canonical(state.config.you) : '';
   const p = parlaySummary(state.weeks, state.graded, state.config, (w) => store.weekPayers(w), whoLabel);
+  const bets = Object.fromEntries(p.rows.map((r) => [r.who, r]));
+  const table = finalTable();
+  const place = table.findIndex((r) => r.who === me);
+  const mine = table[place];
+  const bet = bets[me];
+  const race = raceOn(state.nfl);
   return (
-    <div className="halves">
-      <div className="halves__side">
-        <PlayoffRace />
-        <section className="plain" aria-label="Season standings">
-          <h2 className="plain__h">Season standings</h2>
-          <ShortTable label="Season standings" head={<><th>Rank</th><th>Manager</th><th className="r">Record</th><th className="r">Points</th></>}
-            rows={FANTASY_SEASON.rows.map((r, i) => (
-              <tr key={r.who} className={r.who === me ? 'me' : ''}>
-                <td className="rank">{i + 1}</td><td><b>{whoLabel(r.who)}</b></td>
-                <td className="r num">{`${r.win}–${r.loss}`}</td><td className="r num">{points(r.points)}</td>
-              </tr>))} />
-        </section>
-      </div>
-      <div className="halves__side">
-        <section className="plain plain--lead" aria-label="Parlay season">
-          <h2 className="verdict__head">{p.head}</h2>
-          <p className="verdict__lead">{p.line}</p>
-          {p.ready ? (
-            <ShortTable label="Parlay standings" head={<><th>Rank</th><th>Manager</th><th className="r">Record</th><th className="r">Hit</th></>}
-              rows={p.rows.map((r) => (
-                <tr key={r.who} className={r.who === me ? 'me' : ''}>
-                  <td className="rank">{r.rank}</td><td><b>{whoLabel(r.who)}</b></td>
-                  <td className="r num">{`${r.hit}–${r.miss}`}</td><td className="r num">{r.rate == null ? '–' : Math.round(r.rate * 100) + '%'}</td>
-                </tr>))} />
-          ) : null}
-          {p.ready ? <p className="muted small">Ties go to the manager with fewer busts, same as Standings.</p> : null}
-        </section>
-        {p.ready ? (
-          <section className="plain" aria-label="Parlay totals">
-            <h2 className="plain__h">The parlay season</h2>
-            <dl className="totals">{p.facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{typeof v === 'number' ? fmtMoney(v) : v}</dd></div>)}</dl>
-          </section>
-        ) : null}
-        <button type="button" className="btn btn--secondary halves__look" aria-expanded={looking} aria-controls="look-back" onClick={onLook}>{looking ? 'Hide the parlay weeks' : 'Look back at a week'}</button>
-      </div>
-    </div>
+    <>
+      {race ? <PlayoffRace /> : null}
+      <section className="hsec" aria-label="Your season">
+        <h2 className="hsec__h">{mine ? `${whoLabel(me)} finished ${ordinal(place + 1)}` : 'The regular season is done'}</h2>
+        <p className="hsec__note">{`Regular season, final after Week ${LAST_PARLAY_WEEK}. Playoff scores do not change it.`}</p>
+        {mine ? <Answers items={[
+          { label: 'Record', big: `${mine.win}–${mine.loss}`, word: '', rest: `${mine.points.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} points over ${mine.weeks} weeks.` },
+          { label: 'Where the wins came from', big: `${mine.matchups} + ${mine.medians}`, word: '', rest: `Beat the opponent ${mine.matchups} times and the median ${mine.medians} times.` },
+          { label: 'On the parlay', big: bet ? `${bet.hit} of ${bet.hit + bet.miss}` : p.ready ? 'Sat out' : 'Grading', word: '', rest: bet ? `${bet.rate == null ? 0 : Math.round(bet.rate * 100)}% of legs hit, ranked ${bet.rank}.` : p.ready ? 'No legs counted this season.' : p.line },
+        ]} /> : <PickYourself>Pick yourself to see your season.</PickYourself>}
+      </section>
+      <SeasonTable title="Final standings" rows={table} bets={bets} me={me} />
+      <section className="hsec" aria-label="Parlay season">
+        <h2 className="hsec__h">{p.head}</h2>
+        <p className="hsec__note">{p.ready ? 'Every leg had to hit. Legs hit by manager, final for the season.' : p.line}</p>
+        {p.ready ? <>
+          <ul className="hits">{p.rows.map((r) => (
+            <li key={r.who} className={r.who === me ? 'me' : ''}><b>{whoLabel(r.who)}</b><span className="hits__track"><i style={{ width: (r.rate || 0) * 100 + '%' }} /></span><span className="hits__n">{`${r.hit} of ${r.hit + r.miss}`}</span></li>))}</ul>
+          <Facts items={p.facts.map(([k, v]) => [k, typeof v === 'number' ? fmtMoney(v) : v])} />
+        </> : null}
+        <button type="button" className="btn btn--secondary hsec__look" aria-expanded={looking} aria-controls="look-back" onClick={onLook}>{looking ? 'Hide the past weeks' : 'Look back at a week'}</button>
+      </section>
+      {race ? <HowItWorks title="How the playoffs work" items={RULES} /> : null}
+    </>
   );
 }
