@@ -54,7 +54,7 @@ export function WeekStrip({ me, weeks, selected, onPick }) {
   );
 }
 
-/** Every matchup with each manager's pick on the same row. The gold line is the week's median.
+/** Every matchup with each manager's pick on the same row. The upright line is the week's median.
  *  `legs` maps a manager to { label, state } (state 'in' while picks are open). Before kickoff the bars are season averages. */
 export function WeekBoard({ week, status, board, legs, me, table, usual, open, hasTicket }) {
   const before = status === 'upcoming' || !board.scored;
@@ -71,7 +71,7 @@ export function WeekBoard({ week, status, board, legs, me, table, usual, open, h
   return (
     <section className="hsec" aria-label={title}>
       <h2 className="hsec__h">{title}</h2>
-      <p className="hsec__note">{before ? 'Bars are season averages until the games start. Each pair plays each other.' : live ? 'Each pair plays each other. Past the gold line is a second win.' : 'Each pair played each other. Past the gold line is a second win.'}</p>
+      <p className="hsec__note">{before ? 'Bars are season averages until the games start. Each pair plays each other.' : live ? 'Each pair plays each other. Past the upright line is a second win.' : 'Each pair played each other. Past the upright line is a second win.'}</p>
       <table className="wb">
         <thead><tr><th>Manager</th><th className="wb__lineh">{left ? <span style={{ left }}>{lineLabel}</span> : null}</th><th className="r">{before ? 'Average' : 'Points'}</th><th className="wb__opp">{before ? 'Record' : 'Matchup'}</th><th>Median</th><th>Pick</th><th>Bet</th></tr></thead>
         <tbody>{rows.map((r, i) => {

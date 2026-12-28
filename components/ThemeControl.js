@@ -1,4 +1,5 @@
 'use client';
+import { glide } from './Look';
 import { useEffect, useState } from 'react';
 import { THEME_CHOICES, THEME_KEY, applyTheme, normalizeChoice } from '../lib/theme.mjs';
 
@@ -36,7 +37,7 @@ export function useThemeChoice() {
 export function ThemeButtons() {
   const [choice, pick] = useThemeChoice();
   return (
-    <div className="tabs" role="group" aria-label="Theme">
+    <div className="tabs tabs--glide" style={glide(THEME_CHOICES.findIndex((t) => t.value === choice), THEME_CHOICES.length)} role="group" aria-label="Theme">
       {THEME_CHOICES.map((t) => (
         <button key={t.value} type="button" className="tab" aria-pressed={choice === t.value} onClick={() => pick(t.value)}>{t.label}</button>
       ))}

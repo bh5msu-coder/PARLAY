@@ -1,8 +1,8 @@
 'use client';
 import { iouLedger } from '../lib/iou.mjs';
-import { weekMoney } from '../lib/model.mjs';
 import { fmtMoney } from '../lib/format.mjs';
-import { whoLabel } from '../lib/ident.mjs';
+import { ident, whoLabel } from '../lib/ident.mjs';
+import { Section } from './Look';
 
 /** Season money: stakes against recorded payments and payouts, per manager. "Not entered" means no
  *  payment is on file, not that someone is unpaid. No payment dates are shown. */
@@ -17,30 +17,25 @@ export default function SeasonMoney({ store }) {
     payments.push(...rows);
   }
   const led = iouLedger(tickets, payments);
-  const payouts = weeks.reduce((a, w) => a + (weekMoney(w).recorded.payouts || 0), 0);
-  const staked = tickets.reduce((a, t) => a + Number(t.stake || 0), 0);
   if (!led.people.length) return null;
+  const me = state.config.you ? ident.canonical(state.config.you) : '';
   return (
-    <section className="card">
-      <div className="card__head"><h2>Season money</h2><span className="sub">{`${weeks.length} tickets · ${fmtMoney(staked)} staked · ${payouts ? fmtMoney(payouts) + ' paid out' : 'no payouts yet'}`}</span></div>
-      <div className="tablewrap">
-        <table>
-          <thead><tr><th scope="col">Manager</th><th scope="col" className="r">Stakes</th><th scope="col" className="r">Paid</th><th scope="col" className="r">Got covered</th><th scope="col" className="r">Covered</th><th scope="col" className="r">Not on file</th></tr></thead>
-          <tbody>
-            {led.people.slice().sort((a, b) => b.owed - a.owed || a.who.localeCompare(b.who)).map((p) => (
-              <tr key={p.who}>
-                <td><strong>{whoLabel(p.who)}</strong></td>
-                <td className="r num">{fmtMoney(p.owed)}</td>
-                <td className="r num">{fmtMoney(p.paid)}</td>
-                <td className="r num">{p.coveredByOthers ? fmtMoney(p.coveredByOthers) : '–'}</td>
-                <td className="r num">{p.coveredForOthers ? fmtMoney(p.coveredForOthers) : '–'}</td>
-                <td className="r num muted">{p.open ? fmtMoney(p.open) : '–'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p className="card__body muted small">{`Recorded ${fmtMoney(led.totals.recorded)} of ${fmtMoney(led.totals.owed)} in stakes. "Got covered" means someone else paid that share. "Not on file" only means no payment is entered here.`}</p>
-    </section>
+    <Section title="Who bought the tickets" note={`Recorded ${fmtMoney(led.totals.recorded)} of ${fmtMoney(led.totals.owed)} in stakes. Got covered means someone else paid that share. Not on file only means no payment is entered here.`}>
+      <div className="hstand"><div className="tablewrap"><table aria-label="Season money">
+        <thead><tr><th scope="col">Manager</th><th scope="col" className="r">Stakes</th><th scope="col" className="r">Paid</th><th scope="col" className="r hide-m">Got covered</th><th scope="col" className="r hide-m">Covered</th><th scope="col" className="r">Not on file</th></tr></thead>
+        <tbody>
+          {led.people.slice().sort((a, b) => b.owed - a.owed || a.who.localeCompare(b.who)).map((p) => (
+            <tr key={p.who} className={p.who === me ? 'me' : ''}>
+              <td><b>{whoLabel(p.who)}</b></td>
+              <td className="r">{fmtMoney(p.owed)}</td>
+              <td className="r">{fmtMoney(p.paid)}</td>
+              <td className="r hide-m">{p.coveredByOthers ? fmtMoney(p.coveredByOthers) : '–'}</td>
+              <td className="r hide-m">{p.coveredForOthers ? fmtMoney(p.coveredForOthers) : '–'}</td>
+              <td className="r muted">{p.open ? fmtMoney(p.open) : '–'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table></div></div>
+    </Section>
   );
 }

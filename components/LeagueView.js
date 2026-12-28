@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useLeague, useReady } from './LeagueProvider';
 import { Page } from './Topbar';
-import { KpiCard, LoadFailed } from './ui';
+import { LoadFailed } from './ui';
 import { fmtElo, fmtFinish, fmtMoney } from '../lib/format.mjs';
 import { settleWeek } from '../lib/iou.mjs';
 import { ident, RIVALRIES, seasonRows, whoLabel } from '../lib/ident.mjs';
@@ -16,10 +16,14 @@ import { missingPickers } from '../lib/nudge.mjs';
 import LeagueTabs, { useTab } from './LeagueTabs';
 import { KPI_LS, lsGet, lsSet, toast } from '../lib/clients.mjs';
 import Achievements from './Achievements';
-import { cachedHistory, historyLegs, loadHistory } from '../lib/history.mjs';
+import { Lead, Section } from './Look';
+import { titleHead } from '../lib/headlines.mjs';
+import { gradingPending } from '../lib/load-status.mjs';
+import { PLAYOFF_RACE } from '../lib/playoff-race.mjs';
+import { ordinal } from '../lib/week-story.mjs';
 import { weeklyLegs } from '../lib/stats.mjs';
 import { heroFacts } from '../lib/hero.mjs';
-import { parlaySeasonOver, SEASON_OVER_TEXT } from '../lib/parlay-season.mjs';
+import { parlaySeasonOver } from '../lib/parlay-season.mjs';
 import { deriveTicket } from '../lib/model.mjs';
 import { allTimeCareers, loreHeadlines, pfOutliers } from '../lib/lore-summary.mjs';
 
@@ -35,6 +39,7 @@ function LeagueHero({ store }) {
   const f = heroFacts(g && g.summary, deriveTicket(week), whoLabel);
   const payers = store.weekPayers(week);
   const { shares } = settleWeek(week.week, week.stake || 10, payers, week.contributions || state.payments.filter((p) => p.week === week.week));
+  const s = g && g.summary;
   const legs = g && g.graded ? g.graded : [];
   // Picks still coming in for this week: who has not saved one yet.
   const over = parlaySeasonOver(state.nfl);
@@ -44,21 +49,20 @@ function LeagueHero({ store }) {
     : [];
   const kick = state.nfl && state.nfl.active === week.week ? state.nfl.firstKickLabel || '' : '';
   return (
-    <section className={'card hero hero--' + f.tone}>
+    <section className={'card hero hero--' + f.tone} aria-label={`Week ${week.week} parlay`}>
       <div className="hero__main">
         <span className="label">{`Week ${week.week} parlay`}</span>
-        <span className="hero__state">{f.label}</span>
-        <span className="hero__line">{f.line}</span>
-        {over ? <span className="muted small">{SEASON_OVER_TEXT}</span> : null}
+        <h2 className="hero__state">{over && s && s.state === 'busted' ? `The last ticket busted at ${s.won} of ${s.total}` : f.label}</h2>
+        {over ? null : <span className="hero__line">{f.line}</span>}
         {f.segments.length ? (
           <div className="hero__bar" role="img" aria-label={f.line}>{f.segments.map(([k, c]) => (
             <span key={k} className={'hero__seg hero__seg--' + k} style={{ flexGrow: c }} />))}</div>) : null}
       </div>
       <div className="hero__side">
-        {shares.length ? <span className="paychips">{shares.map((p) => <span key={p.who} className={'pill ' + (p.open ? 'pill--open' : 'pill--paid')}>{`${whoLabel(p.who)} · ${p.open ? fmtMoney(p.open) + ' open' : 'funded'}`}</span>)}</span> : null}
+        {shares.length && !over ? <span className="paychips">{shares.map((p) => <span key={p.who} className={'pill ' + (p.open ? 'pill--open' : 'pill--paid')}>{`${whoLabel(p.who)} · ${p.open ? fmtMoney(p.open) + ' open' : 'funded'}`}</span>)}</span> : null}
         <div className="hero__ctas">
           {f.wantsPicks ? <Link className="btn btn--cta" href="/pick">Make your pick</Link> : null}
-          <Link className={'btn ' + (f.wantsPicks ? 'btn--secondary' : 'btn--primary')} href="/week">{over ? `Open Week ${week.week}` : 'Open this week'}</Link>
+          <Link className={'btn ' + (f.wantsPicks || over ? 'btn--secondary' : 'btn--primary')} href="/week">{over ? `Open Week ${week.week}` : 'Open this week'}</Link>
           <NudgeButton className="hero__nudge" week={week.week} missing={missing} kick={kick} />
         </div>
         {missing.length ? <span className="muted hero__missing">{`${ident.parlayRoster().length - missing.length} of ${ident.parlayRoster().length} picks in`}</span> : null}
@@ -141,13 +145,13 @@ function LeagueTape() {
   const pfRows = current
     .map((p) => {
       const row = (p.career.history || []).find((s) => s.season === 2025);
-      return row ? { nick: p.nick || p.name, pf: row.pf, rank: row.rank } : null;
+      return row ? { nick: whoLabel(p.name), pf: row.pf, rank: row.rank } : null;
     })
     .filter(Boolean)
     .sort((a, b) => b.pf - a.pf);
   const maxPf = pfRows.length ? pfRows[0].pf : 1;
   const titleRows = current
-    .map((p) => ({ nick: p.nick || p.name, n: (p.career.titles || []).length }))
+    .map((p) => ({ nick: whoLabel(p.name), n: (p.career.titles || []).length }))
     .filter((x) => x.n > 0)
     .sort((a, b) => b.n - a.n);
   const maxT = titleRows.length ? titleRows[0].n : 1;
@@ -175,19 +179,19 @@ export function SeasonElo({ selected, onSelect }) {
       <div className="card__body elo-body">
         <div className="elo-body__chart">
           <div className="picker hide-m">{elo.now.map((r) => (
-            <button key={r.id} className={'chip' + (r.name === selected ? ' on' : '')} type="button" onClick={() => onSelect(r.name)}>{r.nick}</button>))}</div>
+            <button key={r.id} className={'chip' + (r.name === selected ? ' on' : '')} type="button" onClick={() => onSelect(r.name)}>{whoLabel(r.name)}</button>))}</div>
           <SeasonChart elo={elo} selected={selected} onSelect={onSelect} />
         </div>
-        <div className="tablewrap hide-m"><table>
-          <thead><tr><th>#</th><th>Manager</th><th className="r">Elo</th><th className="r">Seasons</th><th className="r">Peak</th><th className="r">Low</th></tr></thead>
+        <div className="tablewrap"><table>
+          <thead><tr><th>#</th><th>Manager</th><th className="r">Elo</th><th className="r hide-m">Seasons</th><th className="r">Peak</th><th className="r">Low</th></tr></thead>
           <tbody>{elo.now.map((r, i) => (
             <tr key={r.id} className={r.name === selected ? 'me' : ''} onClick={() => onSelect(r.name)}>
-              <td className="rank">{String(i + 1)}</td><td>{r.nick}</td><td className="r num">{fmtElo(r.rating)}</td>
-              <td className="r num">{String(r.seasons) + (r.gaps.length ? ' · gap ' + r.gaps.join(', ') : '')}</td>
+              <td className="rank">{String(i + 1)}</td><td><b>{whoLabel(r.name)}</b></td><td className="r num">{fmtElo(r.rating)}</td>
+              <td className="r num hide-m">{String(r.seasons) + (r.gaps.length ? ' · gap ' + r.gaps.join(', ') : '')}</td>
               <td className="r num">{fmtElo(r.peak)}</td><td className="r num">{fmtElo(r.low)}</td>
             </tr>))}</tbody>
         </table></div>
-        {noSeason.length ? <p className="muted elo-body__note">{noSeason.map((p) => (p.nick || p.name)).join(', ') + ': no season finishes yet, so no Elo.'}</p> : null}
+        {noSeason.length ? <p className="muted elo-body__note">{noSeason.map((p) => whoLabel(p.name)).join(', ') + ': no season finishes yet, so no Elo.'}</p> : null}
       </div>
     </section>
   );
@@ -259,8 +263,6 @@ export default function LeagueView() {
   const { state } = store;
   const ready = useReady();
   const [tab, setTab] = useTab();
-  const [history, setHistory] = useState(cachedHistory());
-  useEffect(() => { let live = true; loadHistory().then((h) => { if (live) setHistory(h); }); return () => { live = false; }; }, []);
   const lore = ident.lore;
   const title = 'League';
   const sub = lore ? `${lore.span} · ${lore.seasonCount} seasons` : 'Career records and championships';
@@ -268,8 +270,26 @@ export default function LeagueView() {
   const k = lore.kpis || {};
   const h = loreHeadlines(lore);
   const you = ready ? state.config.you : '';
+  // Current nicknames arrive with the store; until then the headline waits instead of showing an old one.
+  const named = ready || !!state.bootError;
   const selected = state.selectedOwner || you || ident.people[0].name;
   const select = (n) => { state.selectedOwner = n; store.emit(); };
+  const me = you ? ident.canonical(you) : '';
+  // While the store loads, the finished season is assumed, so the page opens on the champions and nothing jumps.
+  const over = ready ? parlaySeasonOver(state.nfl) : true;
+  const champions = (lore.champions || []).slice().sort((a, b) => a.year - b.year);
+  const waiting = !champions.some((c) => c.year === PLAYOFF_RACE.season);
+  const records = [
+    k.mostTitles && ['Most titles', k.mostTitles.owner, `${k.mostTitles.count} championships`],
+    ...h.backToBack.map((x) => ['Back to back', x.owner, `${x.years[0]} and ${x.years[1]}`]),
+    h.bestWinPct && ['Best win rate', h.bestWinPct.owner, `${fmtPct(h.bestWinPct.pct)}, ${h.bestWinPct.wins}–${h.bestWinPct.losses}, among ${h.minSeasons} or more seasons`],
+    h.bestAvgFinish && ['Best average finish', h.bestAvgFinish.owner, `${fmtFinish(h.bestAvgFinish.avgFinish)} over ${h.bestAvgFinish.seasons} seasons`],
+    h.careerPf && ['Most career points', h.careerPf.owner, `${Math.round(h.careerPf.pf).toLocaleString('en-US')} in ${h.careerPf.seasons} seasons`],
+    h.bestSeason && ['Best season', h.bestSeason.owner, `${h.bestSeason.pf.toLocaleString('en-US')} points in ${h.bestSeason.season}, ${h.bestSeason.rank === 1 ? 'and won the title' : 'and finished ' + ordinal(h.bestSeason.rank)}`],
+    k.pfMonster2025 && ['Most points in 2025', k.pfMonster2025.owner, `${k.pfMonster2025.pf.toLocaleString('en-US')} points`],
+    k.longestDrought && ['Longest drought', k.longestDrought.owner, `${k.longestDrought.seasons} seasons, 0 rings`],
+    k.mostLastPlaces && ['Most last places', k.mostLastPlaces.owner, `${k.mostLastPlaces.count} toilet bowls`],
+  ].filter(Boolean);
   const table = ident.people.slice().sort((a, b) => (a.career && a.career.avgFinish || 99) - (b.career && b.career.avgFinish || 99) || a.name.localeCompare(b.name));
   const valueRows = (list, cls) => (list || []).slice(0, 6).map((v, i) => (
     <tr key={i}><td className="num">{String(v.season)}</td><td>{whoLabel(v.owner)}</td><td>{v.player}</td><td className="r num">{'$' + v.price}</td><td className={'r num ' + cls}>{String(v.ppd)}</td></tr>));
@@ -278,32 +298,24 @@ export default function LeagueView() {
 
   return (
     <Page title={title} sub={sub} early>
-      {ready ? <LeagueHero store={store} /> : <HeroSkeleton />}
+      {over ? null : ready ? <LeagueHero store={store} /> : <HeroSkeleton />}
       <LeagueTabs tab={tab} onChange={setTab} />
 
       {panel('overview', <>
-      <h2 className="stats__group">Champions and skill</h2>
-      <section className="stats stats--feature">
-        <KpiCard size="feature" champ label="Reigning champ" value={k.reigningChamp ? whoLabel(k.reigningChamp.owner) : '–'} note={k.reigningChamp ? String(k.reigningChamp.year) : ''} />
-        <KpiCard size="feature" champ label="Most titles" value={k.mostTitles ? whoLabel(k.mostTitles.owner) : '–'} note={k.mostTitles ? `${k.mostTitles.count} championships` : ''} />
-        <KpiCard size="feature" champ label="Back to back" value={h.backToBack.length ? `${h.backToBack.length} repeat${h.backToBack.length === 1 ? '' : 's'}` : 'Nobody'} note={h.backToBack.length ? h.backToBack.map((x) => `${whoLabel(x.owner)} ${x.years[0]}–${String(x.years[1]).slice(2)}`).join(' · ') : 'No repeat champion yet'} />
-        <KpiCard size="feature" label="Best win rate" value={h.bestWinPct ? whoLabel(h.bestWinPct.owner) : '–'} note={h.bestWinPct ? `${fmtPct(h.bestWinPct.pct)} · ${h.bestWinPct.wins}–${h.bestWinPct.losses} (${h.minSeasons}+ seasons)` : ''} />
-        <KpiCard size="feature" label="Best avg finish" value={h.bestAvgFinish ? whoLabel(h.bestAvgFinish.owner) : '–'} note={h.bestAvgFinish ? `${fmtFinish(h.bestAvgFinish.avgFinish)} over ${h.bestAvgFinish.seasons} seasons` : ''} />
-        <KpiCard size="feature" label="Career PF leader" value={h.careerPf ? whoLabel(h.careerPf.owner) : '–'} note={h.careerPf ? `${Math.round(h.careerPf.pf).toLocaleString('en-US')} pts in ${h.careerPf.seasons} seasons` : ''} />
-      </section>
-      <h2 className="stats__group">Bragging rights</h2>
-      <section className="stats stats--mini">
-        <KpiCard size="mini" label="Best season PF" value={h.bestSeason ? whoLabel(h.bestSeason.owner) : '–'} note={h.bestSeason ? `${h.bestSeason.pf} pts in ${h.bestSeason.season} · ${h.bestSeason.rank === 1 ? 'won the title' : 'finished ' + h.bestSeason.rank}` : ''} />
-        <KpiCard size="mini" label="2025 PF monster" value={k.pfMonster2025 ? whoLabel(k.pfMonster2025.owner) : '–'} note={k.pfMonster2025 ? `${k.pfMonster2025.pf} pts` : ''} />
-        <KpiCard size="mini" label="Longest drought" value={k.longestDrought ? whoLabel(k.longestDrought.owner) : '–'} note={k.longestDrought ? `${k.longestDrought.seasons} seasons, 0 rings` : ''} />
-        <KpiCard size="mini" label="Most last places" value={k.mostLastPlaces ? whoLabel(k.mostLastPlaces.owner) : '–'} note={k.mostLastPlaces ? `${k.mostLastPlaces.count} toilet bowls` : ''} />
-      </section>
-
-      <section className="card">
-        <div className="card__head"><h2>Championship lineage</h2><span className="sub">Who actually finished the job</span></div>
-        <div className="ribbonwrap"><div className="ribbon">{(lore.champions || []).map((c) => (
-          <div key={c.year} className="champ"><div className="champ__y">{String(c.year)}</div><div className="champ__n"><span className="champ__full">{whoLabel(c.owner)}</span><span className="champ__nick">{ident.nick(c.owner)}</span></div></div>))}</div></div>
-      </section>
+      <Lead settling={!named} title={titleHead(champions, whoLabel)} line={`${lore.seasonCount} seasons since ${champions[0] ? champions[0].year : 2010}. ${h.departedTitles} of the titles went to owners who left.`}>
+        <ol className="champs" aria-label="Champions by year, newest first">
+          {waiting ? <li><span>{PLAYOFF_RACE.season}</span><b className="is-dim">{`After Week ${PLAYOFF_RACE.weeks[PLAYOFF_RACE.weeks.length - 1]}`}</b></li> : null}
+          {champions.slice().reverse().map((c) => <li key={c.year}><span>{c.year}</span><b className={c.owner === me ? 'is-me' : undefined}>{whoLabel(c.owner)}</b></li>)}
+        </ol>
+      </Lead>
+      <Section title="Records">
+        <div className="hstand"><div className="tablewrap"><table aria-label="League records">
+          <thead><tr><th>Record</th><th>Holder</th><th className="hide-m">Detail</th></tr></thead>
+          <tbody>{records.map(([label, owner, note]) => (
+            <tr key={label + note} className={owner === me ? 'me' : ''}><td className="muted">{label}</td><td><b className="bigname">{whoLabel(owner)}</b><span className="only-phone muted">{note}</span></td><td className="hide-m">{note}</td></tr>))}</tbody>
+        </table></div></div>
+      </Section>
+      {over && ready ? <LeagueHero store={store} /> : null}
       </>)}
 
       {panel('managers', <>
@@ -335,7 +347,7 @@ export default function LeagueView() {
         <div className="card__head"><h2>Owner card</h2></div>
         <div className="card__body">
           <div className="picker">{ident.people.map((p) => (
-            <button key={p.id} className={'chip' + (p.name === selected ? ' on' : '')} type="button" onClick={() => select(p.name)}>{p.nick || p.name.split(' ')[0]}</button>))}</div>
+            <button key={p.id} className={'chip' + (p.name === selected ? ' on' : '')} type="button" onClick={() => select(p.name)}>{whoLabel(p.name)}</button>))}</div>
           <OwnerCard name={selected} />
         </div>
       </section>
@@ -378,11 +390,8 @@ export default function LeagueView() {
       </>)}
 
       {panel('parlay', <>
-      {ready ? (
-        <Achievements groups={[
-          { title: 'This season', source: 'league database', legs: weeklyLegs(state.weeks, state.graded) },
-          ...(history ? [{ title: 'Old history file (Wks 2–8)', source: 'parlay-history.json', legs: historyLegs(history) }] : []),
-        ]} />) : <section className="card skel" aria-busy="true"><div className="skel__bar" /><div className="skel__bar skel__bar--short" /></section>}
+      {ready && !gradingPending(state) ? (
+        <Achievements legs={weeklyLegs(state.weeks, state.graded)} source="league database" />) : <section className="card skel" aria-busy="true"><div className="skel__bar" /><div className="skel__bar skel__bar--short" /></section>}
       <div className="inline lpanel__links">
         <Link className="btn btn--cta" href="/pick">Make your pick</Link>
         <Link className="btn btn--secondary" href="/week">This week</Link>

@@ -159,7 +159,7 @@ export default function WeekView() {
   const store = useLeague();
   const { state } = store;
   const [looking, setLooking] = useState(false);
-  if (!state.ready) return <Page title="This week’s parlay" skeleton="week" home />;
+  if (!state.ready) return <Page title="This week’s parlay" skeleton="week" />;
   const n = state.selectedWeek || (state.nfl && state.nfl.active);
   const over = parlaySeasonOver(state.nfl);
   // A finished week with no ticket on file still has its fantasy scores.
@@ -167,7 +167,7 @@ export default function WeekView() {
   const week = (n && store.weekRecord(n)) || noFile || (state.weeks.length ? state.weeks[state.weeks.length - 1] : null);
   if (!week) {
     return (
-      <Page title="No tickets yet" sub="The commissioner adds the first week from the Commissioner tab." home>
+      <Page title="No tickets yet" sub="The commissioner adds the first week from the Commissioner tab.">
         <div className="card"><div className="empty">No weeks yet. The commissioner adds the first one. <Link href="/commissioner">Add a week</Link></div></div>
       </Page>
     );
@@ -338,7 +338,7 @@ export default function WeekView() {
   // The regular season is over: the playoff card leads, and any past week is one tap away.
   if (over) {
     return (
-      <Page title="Playoffs" sub="" home>
+      <Page title="Playoffs" sub="">
         {stale}
         <ScoreNotice notice={scoreNotice(state.graded, { weeks: state.weeks.map((w) => w.week) })} onRetry={() => store.refreshScores(true)} />
         <PlayoffsHome looking={looking} onLook={() => {
@@ -354,7 +354,7 @@ export default function WeekView() {
   const through = table.length ? table[0].weeks : 0;
   const bets = Object.fromEntries(computeStandings(state.weeks.filter((w) => w.week <= through), state.graded, state.config, (w) => store.weekPayers(w)).map((r) => [r.who, r]));
   return (
-    <Page title={`Week ${week.week}`} sub="" home>
+    <Page title={`Week ${week.week}`} sub="">
       {week.missed ? null : notices}
       {stale}
       {detail}

@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useState } from 'react';
+import { Section } from './Look';
 import { smackFeed } from '../lib/smack.mjs';
 
 const FIRST = 6;
@@ -12,8 +13,7 @@ export default function SmackFeed({ records, onDraft, onShare }) {
   const items = records.flatMap((r) => smackFeed(r));
   const shown = all ? items : items.slice(0, FIRST);
   return (
-    <section className="card">
-      <div className="card__head"><h2>Smack feed</h2><span className="sub">Nothing posts until you share</span></div>
+    <Section title="Smack feed" note="Nothing posts until you share it.">
       {items.length ? (<>
         <div className="chatlog">{shown.map((i) => (
           <article key={i.source + i.id} className="chatline">
@@ -26,8 +26,8 @@ export default function SmackFeed({ records, onDraft, onShare }) {
               </span>
             </div>
           </article>))}</div>
-        {items.length > FIRST ? <div className="card__body"><button className="btn btn--ghost btn--sm" type="button" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${items.length}`}</button></div> : null}
+        {items.length > FIRST ? <div className="more-row"><button className="btn btn--secondary btn--sm" type="button" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${items.length}`}</button></div> : null}
       </>) : <div className="empty">Nothing to needle yet. The feed fills in once a ticket settles. <Link href="/week">See this week’s ticket</Link></div>}
-    </section>
+    </Section>
   );
 }

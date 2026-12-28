@@ -1,22 +1,18 @@
 'use client';
-import { useState } from 'react';
+import { Lead } from './Look';
 import { whoLabel } from '../lib/ident.mjs';
 import { awardRows } from '../lib/achievements.mjs';
 
-/** Awards from recorded picks only. The two records (season tape, weekly bets file) are never
- *  mixed: one segmented switch picks which one you are looking at. */
-export default function Achievements({ groups }) {
-  const [pick, setPick] = useState(0);
-  const g = groups[Math.min(pick, groups.length - 1)];
-  const { rows, always } = g ? awardRows(g.legs, g.source) : { rows: [], always: null };
-  const onAll = !always ? '' : always.all ? ` All ${always.who.length} parlay managers have been on all ${always.tickets} tickets.` : ` On all ${always.tickets} tickets: ${always.who.map((w) => whoLabel(w)).join(', ')}.`;
+/** Awards from this season's recorded picks. `lead` puts the best picker in the page headline. */
+export default function Achievements({ legs, source, lead }) {
+  const { rows, always } = awardRows(legs, source);
+  const onAll = !always ? '' : always.all ? ` All ${always.who.length} parlay managers were on all ${always.tickets} tickets.` : ` On all ${always.tickets} tickets: ${always.who.map((w) => whoLabel(w)).join(', ')}.`;
+  const best = rows.filter((r) => r.id === 'lock');
+  const head = best.length === 1 ? `${whoLabel(best[0].who)} made the best picks` : 'Awards';
+  const note = `${best.length === 1 ? `${best[0].value}. ` : ''}Counts decided picks only.${onAll}`;
   return (
-    <section className="plain" aria-label="Parlay awards">
-      {groups.length > 1 ? (
-        <div className="seg awards__seg" role="group" aria-label="Which record">
-          {groups.map((x, i) => (
-            <button key={x.source} type="button" className="seg__btn" aria-pressed={i === pick} onClick={() => setPick(i)}>{x.title}</button>))}
-        </div>) : null}
+    <>
+      {lead ? <Lead title={head} line={note} /> : <h2 className="hsec__h">{head}</h2>}
       {rows.length ? (
         <ul className="awards">{rows.map((r) => (
           <li key={r.id + r.who} title={r.what}>
@@ -24,7 +20,6 @@ export default function Achievements({ groups }) {
             <div className="awards__val"><span>{r.value}</span>{r.now ? <span className="awards__now">{`Now ${r.now}`}</span> : null}{r.n < 5 && !r.now ? <span className="awards__now">Small sample</span> : null}</div>
           </li>))}</ul>
       ) : <p className="muted">No awards yet. They start once picks are graded.</p>}
-      <p className="muted small">{`Counts decided picks only.${onAll}`}</p>
-    </section>
+    </>
   );
 }
