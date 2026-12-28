@@ -111,6 +111,22 @@ Dark mode elevation:
 - Jakob's law: users expect your app to work like the apps they
   already use — follow established patterns over inventing new ones.
 
+
+More UX laws (app-focused):
+
+- **Von Restorff effect** — what looks different is what people
+  remember; make the key element visually distinct.
+- **Goal gradient effect** — people speed up near the finish; start
+  progress bars slightly full so completion feels close.
+- **Aesthetic-usability effect** — good-looking apps feel easier to
+  use; design polish is functional, not decoration.
+- **Peak-end rule** — people remember the best moment and the last
+  one; make the end of onboarding/flows feel like a win.
+- Practical twists: one main button per screen (Hick), primary button
+  at the bottom in thumb reach (Fitts), show feedback the moment they
+  tap (Doherty), split long forms into steps (Miller), don't reinvent
+  the tab bar (Jakob).
+
 ## Design vocabulary
 
 Name these precisely when specifying UI work:
@@ -232,6 +248,103 @@ Small fixes that stop a site looking vibe-coded (Nathan Cole):
   shows/hides.
 - Tint shadows on colored backgrounds (see Color).
 - Hang quote marks outside the text block (hanging punctuation).
+
+## App launch safety checklist
+
+Not design, but ship-blocking basics vibe-coded apps miss (figures
+from Charles Liu's reel; not legal advice — depends on jurisdiction):
+
+- **Privacy policy** — missing one has drawn per-download penalties
+  (California v. Delta, up to $2,500/download, 2012).
+- **No API keys in the frontend** — a leaked public Gemini key ran up
+  ~$15,400 before the billing alert (2026). Proxy calls server-side.
+- **Texting consent** — TCPA: $500/text, $1,500 if willful.
+- **Row-level security on** — open Supabase DBs have leaked whole
+  datasets; CCPA claims up to ~$799/user after a breach.
+- **Kids' data (COPPA)** — under-13 data needs parental consent;
+  penalties up to ~$53k/violation (HyperBeard paid $150k).
+- **Rate-limit SMS/2FA** — fake code requests cost Twitter a claimed
+  $60M/year.
+- **Self-host fonts** — loading Google Fonts from Google's servers
+  cost a Munich site €100/visitor (2022).
+- **Spending caps/alerts** — a DDoS on a free Netlify site produced a
+  $104,500 bill (later waived). Cap usage on every cloud account.
+- **Face scans (BIPA)** — Illinois: $1,000/person, $5,000 if reckless,
+  without consent.
+- **Chatbot liability** — Air Canada paid CA$812 after its chatbot
+  invented a refund policy; you're bound by what your bot says.
+
+
+Six ways vibe-coded apps get robbed (no hacking skills needed;
+fixes are the standard ones):
+
+- **$0 checkout** — price/amount trusted from the client. Compute
+  prices server-side; verify payment webhooks before granting.
+- **Instant admin** — role flag editable by the user (profile row,
+  local storage). Enforce roles server-side / in RLS policies.
+- **Leaked database** — RLS off or permissive policies. Default-deny
+  RLS on every table; test with a second account.
+- **Free Pro** — plan/entitlement checked only in the UI. Check
+  entitlements on the server for every paid feature.
+- **Spam cannon** — unauthenticated/unthrottled email or SMS endpoint.
+  Auth + rate limits + quotas on anything that sends.
+- **Delete anything** — delete/update endpoints that don't verify
+  ownership. Scope every mutation to the owner (RLS `auth.uid()`).
+
+## Pre-ship polish notes
+
+Final pass before shipping (Den Kravchu):
+
+- Nudge play icons right so they look optically centered.
+- One corner-radius scale across the whole UI — no random radii.
+- Every shadow shares the same light source/direction.
+- Align buttons by their text baseline, not their boxes.
+- Cut type down to three font sizes.
+- Keep labels tight to their fields (proximity = grouping).
+- Crop grid images to one consistent ratio.
+- Soft dark gray instead of pure black in dark mode.
+- Design the empty state (don't ship a blank screen).
+- Avatar fallback: initials when the image breaks/missing.
+
+## Perceived performance
+
+Fast apps feel fast — most noticed speed is design, not servers
+(Motion Ui Interface):
+
+- **Optimistic UI** — show the result instantly (like tapped, item
+  saved) before the server replies; roll back only on failure.
+- **Skeleton screens** — show the content's shape before it loads.
+- **Blurry preview** — tiny (~1 KB) placeholder image first so the
+  box is never empty; swap in the full image when ready.
+- **Cheating progress bar** — slow start, fast finish; same total
+  time feels shorter.
+- **Early upload / prefetch** — start the work before they ask
+  (upload while they type the caption, prefetch the likely next page).
+- **Show the work** — narrate progress ("checking 412 sites") instead
+  of a bare spinner.
+
+## Spacing system
+
+Random gaps (13px here, 15px there) read as cheap (Design Motion):
+
+- **One scale** — every gap from 4/8/16/24/32/48; no 13s, no 15s.
+- **Space groups** — inside a group smaller than between groups
+  (8px label-to-field, 32px between sections); the eye sees groups
+  with no dividers.
+- **Three values per screen** — tight / default / airy (e.g. 8/16/32);
+  every extra invented gap looks like a mistake.
+- **Padding follows type** — 16px label gets 8–12px padding; 48px
+  title gets ~32px of air.
+- **8px grid check** — overlay the grid; every edge lands on a line.
+
+## Graphic design fixes
+
+Diagnose-then-fix pairs for posters/branding (A.Song Studio):
+
+- Doesn't stand out → exaggerate the scale of the hero element.
+- Looks dull → pick a brighter color.
+- Feels plain → add visual elements (texture, shapes, illustration).
+- Looks washed out → add contrast.
 
 ## Before finishing
 

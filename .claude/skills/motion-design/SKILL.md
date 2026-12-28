@@ -127,6 +127,74 @@ explicitly (Den Kravchu's list):
 - **Cursor ring** — a custom ring follows the cursor and expands/
   changes over interactive elements.
 
+
+More micro-interactions (ask by name, part 2):
+
+- **Physics drag and drop** — dragged item leans/tilts more the faster
+  you move it.
+- **Hue rotation** — text/element colors cycle continuously through
+  the spectrum.
+- **Flipping chevron** — disclosure arrow flips as its panel opens.
+- **Morphing icons** — icons transform into each other (menu → ×)
+  instead of swapping.
+- **Reasoning scroll** — AI thinking text scrolls up two lines at a
+  time with faded edges.
+- **Overshoot toggle** — switch travels slightly past its stop, then
+  settles.
+- **Stacking banners** — new banner lands on top; older ones shrink
+  and fade behind it.
+- **Diagonal badge pop** — notification badge slides in diagonally
+  from the corner and pops while the icon stays still.
+- **Ease-out resize** — resizing card starts fast, decelerates into
+  its final size.
+- **Dot-matrix reveal** — loading photo covered by blinking dots out
+  of sync, then the photo fades in.
+
+
+Interaction feedback details:
+
+- **Pulse to confirm** — success gets a felt pulse/scale beat, not
+  just a "Saved" label.
+- **Grow the same element** — expand the tapped element into the next
+  view instead of swapping screens, so the eye never loses it
+  (shared-element transition).
+- **Blur icon swaps** — crossfade icons with a blur so the swap reads
+  as a morph, not a glitch.
+- Dim everything else to stage the focus; if everything's loud,
+  nothing is.
+
+
+More micro-interactions (ask by name, part 3, Braxton Bruzzy):
+
+- **Toggle squash** — switch knob stretches as it slides, then lands
+  round.
+- **Hold to confirm** — press-and-hold fills to confirm; releasing
+  early drains it back (safer deletes).
+- **Magnetic button** — button leans toward the cursor; its label
+  leans further.
+- **Tab pill glide** — active pill's front edge moves first, back
+  edge catches up.
+- **Skeleton handoff** — the shimmer itself reveals the content; no
+  hard swap from placeholder to real.
+- **Button to progress** — button morphs into its own progress bar,
+  then back.
+- **Origin-aware menu** — menu grows out of the button clicked, not
+  from nowhere.
+- **Search expand** — search icon unrolls into the field and slides
+  aside.
+- **Velocity tilt** — dragged bubble/element swings with drag speed.
+- **Liquid heart** — like/favorite fills like sloshing glass, then
+  settles.
+
+Transition types (pick by what changed):
+
+- **Context transition** — content changes but structure stays put;
+  animate the content swap in place.
+- **Drill transition** — moving between hierarchy levels (list →
+  detail); slide/zoom to show depth direction.
+- **Continuity transition** — common elements persist and morph
+  between screens (shared-element), so the UI never "jumps."
+
 ## Premium motion details (exact values)
 
 Cheap vs. premium is mostly motion quality. Concrete specs:
@@ -221,6 +289,26 @@ More showpiece effects (part 2):
   sideways travel.
 - **Scroll text fill** — letters fill with color one by one as you
   scroll.
+
+More named effects (part 3, Ryan Naghibzadeh):
+
+- **Glass shatter** — one click cracks the whole page like glass; the
+  next page sits right behind it.
+- **Silk page** — page hangs like a sheet of fabric; the cursor pulls
+  and drapes it.
+- **Flashlight mode** — site goes pitch black; the cursor is the
+  flashlight beam revealing content.
+- **Pour scroll** — scrolling fills the page like liquid in a glass,
+  waves and all.
+- **Pond ripple** — cursor touches the page and it ripples like water.
+- **Photo trail** — photos drop behind the cursor as it moves,
+  leaving a trail.
+- **Sunset scroll** — scrolling sets the sun and turns the whole page
+  to night.
+- **Follow text** — every headline letter turns to face the cursor.
+- **Book flip** — each scroll turns the site like a page in a book.
+- **Liquid glass menu** — glass menu that bends/refracts everything
+  behind it as you scroll.
 
 ## Preloaders & loading screens
 
