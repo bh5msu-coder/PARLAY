@@ -10,6 +10,10 @@ import { LAST_PARLAY_WEEK, SEASON_OVER_TEXT } from '../lib/parlay-season.mjs';
 import { PICK_API, toast } from '../lib/clients.mjs';
 import { rule } from '../lib/rules.mjs';
 import LineBoard from './LineBoard';
+import ShortTable from './ShortTable';
+import { Lead, Section } from './Look';
+import { gradingPending } from '../lib/load-status.mjs';
+import { weeklyLegs } from '../lib/stats.mjs';
 import { MyPick, PendingPick } from './MyPick';
 import { clearPending, readPending } from '../lib/pick-share.mjs';
 import NudgeButton from './NudgeButton';
@@ -51,13 +55,19 @@ export default function PickView() {
   const week = state.pick.week || openPickWeek(state.weeks, state.nfl);
   state.pick.week = week;
   if (!week) {
+    const me = state.config.you ? ident.canonical(state.config.you) : '';
+    const mine = weeklyLegs(state.weeks, state.graded).filter((l) => ident.canonical(l.who) === me && (l.status === 'won' || l.status === 'lost')).sort((a, b) => b.week - a.week);
     return (
-      <Page title="Picks are closed" sub="Regular season is over">
-        <section className="card"><div className="card__body">
-          <p>{SEASON_OVER_TEXT}</p>
-          <div className="inline"><Link className="btn btn--primary" href="/standings">See final standings</Link>
+      <Page title="Picks are closed">
+        <Lead title="Picks are closed" line={SEASON_OVER_TEXT}>
+          <div className="htop__actions"><Link className="btn btn--big" href="/standings">See final standings</Link>
             <Link className="btn btn--secondary" href="/week">{`Open Week ${LAST_PARLAY_WEEK}`}</Link></div>
-        </div></section>
+        </Lead>
+        {me && !gradingPending(state) && mine.length ? (
+          <Section title={`${whoLabel(me)} hit ${mine.filter((l) => l.status === 'won').length} of ${mine.length}`}>
+            <div className="hstand"><ShortTable label="Your picks this season" noun="picks" head={<><th>Week</th><th>Pick</th><th className="r">Result</th></>}
+              rows={mine.map((l) => <tr key={l.week + l.label}><td>{l.week}</td><td><b>{l.label}</b></td><td className={'r ' + (l.status === 'won' ? 'is-good' : 'is-dim')}>{l.status === 'won' ? 'Hit' : 'Miss'}</td></tr>)} /></div>
+          </Section>) : null}
       </Page>
     );
   }
@@ -126,6 +136,7 @@ export default function PickView() {
 
   return (
     <Page title={`Week ${week} picks`} sub="One bet each">
+      <Lead title={!placed && state.pick.rowsWeek !== week ? `Week ${week} picks` : placed ? `Week ${week} is placed` : ticket.complete ? `All ${ticket.need} picks are in` : `${ticket.count} of ${ticket.need} picks are in`} line={placed ? '' : myRow ? 'Yours is saved. Change it any time before kickoff.' : 'Pick one bet for the ticket. You can change it until kickoff.'} />
       {state.pick.setupError ? (
         <section className="card"><div className="card__body">
           <p className="rules">{state.pick.setupError}</p>

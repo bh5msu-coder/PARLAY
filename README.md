@@ -100,11 +100,13 @@ Standings reads the **weekly record** (the Supabase weeks plus live grades). Bet
 
 **Rules every dashboard follows:**
 - Rates count decided picks only: wins ÷ (wins + losses). Open and unknown picks are shown separately.
-- Any metric with fewer than 5 decided picks gets a **small sample** badge.
-- Every metric has a plain-language **?** tooltip. The text is in `METRIC_HELP` in `lib/stats.mjs`.
+- Any metric with fewer than 5 decided picks is marked **small sample**, or shows its number of picks beside it.
+- Each table says what it counts in the line under its heading. Tooltip text, where a **?** is shown, is in `METRIC_HELP` in `lib/stats.mjs`.
 - Every payout that was not actually paid is labeled **hypothetical**.
 - "Won share" shows "not decided" until the commissioner sets the `payoutSplit` rule. The site does not assume an even split.
-- The **Data discrepancies** card, on both Standings and Bets, lists the output of `lib/reconcile.mjs`.
+- The **Data discrepancies** card, on the Commissioner page, lists the output of `lib/reconcile.mjs`.
+- **Look (2026-12-28).** One look for every page: tokens at the top of `app/globals.css`, the shared page headline, bars, sliding tabs and motion in `components/Look.js`, and headline sentences in `lib/headlines.mjs` (tested, and they fall back to a plain title when the records do not support a claim). Season totals wait for every week to be graded (`gradingPending`).
+- **Season money** is on Money. The Stats History tab is gone; its near misses are on Money.
 
 ## Typed bets and props
 

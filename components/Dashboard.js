@@ -1,55 +1,40 @@
 'use client';
-import Fold from './Fold';
-import InfoTip, { SmallSample } from './InfoTip';
 import HitRateChart from './charts/HitRateChart';
-import BetTypeChart from './charts/BetTypeChart';
+import { RateBar, Section } from './Look';
+import { bestTypeHead } from '../lib/headlines.mjs';
 import { whoLabel } from '../lib/ident.mjs';
 import { hitRateOverTime, selectionStats, typePerformance, TYPE_NAMES } from '../lib/stats.mjs';
 import { SEVERITY_ORDER } from '../lib/reconcile.mjs';
 
 const pct = (m) => (m && m.n ? Math.round(m.rate * 100) + '%' : '–');
 
-/** Selection level: charts plus a manager × bet-type matrix. */
-export function SelectionCharts({ legs, sourceNote }) {
-  const overTime = hitRateOverTime(legs);
+/** Picks: hit rate by bet type, by week, and who hits what. */
+export function SelectionCharts({ legs, me }) {
   const types = typePerformance(legs);
   const rows = selectionStats(legs);
-  const typeKeys = types.map((t) => t.type);
+  const settled = types.filter((t) => t.n).sort((a, b) => b.rate - a.rate);
   return (
-    <section className="card">
-      <div className="card__head"><h2>Selections <InfoTip k="hitRate" label="hit rate" /></h2><span className="sub">{sourceNote}</span></div>
-      <div className="card__body">
-        <div className="two two--charts">
-          <HitRateChart points={overTime} />
-          <BetTypeChart rows={types} />
-        </div>
-        <Fold max={220}><div className="card__head card__head--flush"><h3 className="h3">By manager and bet type <InfoTip k="byType" label="bet-type breakdown" /></h3></div>
-        <div className="tablewrap"><table>
-          <thead><tr>
-            <th>Manager</th>
-            <th className="r">W–L <InfoTip k="record" label="record" /></th>
-            <th className="r">Hit %</th>
-            <th className="r hide-m">Streak <InfoTip k="streak" label="streak" /></th>
-            {typeKeys.map((t) => <th key={t} className="r hide-m">{TYPE_NAMES[t] || t}</th>)}
-            <th className="r hide-m">Night / day <InfoTip k="primetime" label="primetime split" /></th>
-            <th className="r">Busts <InfoTip k="busts" label="bust attribution" /></th>
-          </tr></thead>
+    <>
+      <Section title={bestTypeHead(types)} note="The upright line is 50%.">
+        <div className="hstand"><div className="tablewrap"><table aria-label="Hit rate by bet type">
+          <thead><tr><th>Bet type</th><th className="rate-cell"><span className="sr-only">Bar</span></th><th className="r">Hit rate</th><th className="r">Record</th></tr></thead>
+          <tbody>{settled.map((t, i) => (
+            <tr key={t.type}><td><b>{t.name}</b>{t.smallSample ? <span className="muted"> small sample</span> : null}</td><td className="rate-cell"><RateBar rate={t.rate} i={i} mark={0.5} /></td><td className="r bign">{pct(t)}</td><td className="r">{`${t.won}–${t.lost}`}</td></tr>))}</tbody>
+        </table></div></div>
+        <HitRateChart points={hitRateOverTime(legs)} title="Hit rate by week" />
+      </Section>
+      <Section title="Who hits what" note="Hit rate, with the number of picks in brackets. Most of these are small samples.">
+        <div className="hstand"><div className="tablewrap tablewrap--wide" tabIndex={0} role="region" aria-label="Hit rate by manager and bet type"><table>
+          <thead><tr><th>Manager</th>{types.map((t) => <th key={t.type} className="r">{TYPE_NAMES[t.type] || t.type}</th>)}<th className="r">Night</th><th className="r">Day</th></tr></thead>
           <tbody>{rows.map((r) => (
-            <tr key={r.who}>
-              <td>{whoLabel(r.who)} <SmallSample n={r.hit.n} /></td>
-              <td className="r num">{`${r.hit.won}–${r.hit.lost}` + (r.hit.open + r.hit.unknown ? ` (${r.hit.open + r.hit.unknown})` : '')}</td>
-              <td className="r num">{pct(r.hit)}</td>
-              <td className="r num hide-m">{`${r.streak.current} · best ${r.streak.best}`}</td>
-              {typeKeys.map((t) => {
-                const m = r.byType[t];
-                return <td key={t} className="r num hide-m">{m && m.n ? `${pct(m)} (${m.n})` : '–'}</td>;
-              })}
-              <td className="r num hide-m">{`${r.primetime.prime.n ? pct(r.primetime.prime) + ' (' + r.primetime.prime.n + ')' : '–'} / ${r.primetime.day.n ? pct(r.primetime.day) + ' (' + r.primetime.day.n + ')' : '–'}`}</td>
-              <td className="r num">{String(r.busts)}</td>
+            <tr key={r.who} className={r.who === me ? 'me' : ''}>
+              <td><b>{whoLabel(r.who)}</b></td>
+              {[...types.map((t) => r.byType[t.type]), r.primetime.prime, r.primetime.day].map((m, i) => (
+                <td key={i} className="r">{m && m.n ? <>{pct(m)} <span className="muted">{`(${m.n})`}</span></> : <span className="muted">–</span>}</td>))}
             </tr>))}</tbody>
-        </table></div></Fold>
-      </div>
-    </section>
+        </table></div></div>
+      </Section>
+    </>
   );
 }
 

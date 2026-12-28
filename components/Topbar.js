@@ -4,9 +4,10 @@ import { useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { HOME_PATH, ROUTES, routeFor, tabFor, useHydrated, useLeague } from './LeagueProvider';
 import { PageSkeleton } from './Skeletons';
-import { ident } from '../lib/ident.mjs';
+import { ident, whoLabel } from '../lib/ident.mjs';
 import { THEME_CHOICES } from '../lib/theme.mjs';
 import { useThemeChoice } from './ThemeControl';
+import { Field } from './Look';
 
 /** The league emblem: the Our Holm League shield from the Canva logo set. */
 function LockupMark() {
@@ -70,18 +71,18 @@ function YouPicker() {
   return (
     <label className="youpick" title={nick ? `You: ${nick}` : 'Who are you?'}>
       <span className="youpick__badge" aria-hidden="true">{nick ? nick.charAt(0).toUpperCase() : '?'}</span>
-      <span className="youpick__label">You</span>
+      <span className="youpick__label">You are</span>
       <select aria-label="Who are you" value={you} onChange={(e) => store.setYou(e.target.value)}>
         <option value="">Pick yourself</option>
-        {ident.people.map((p) => <option key={p.id} value={p.name}>{p.nick || p.name}</option>)}
+        {ident.people.map((p) => <option key={p.id} value={p.name}>{whoLabel(p.name)}</option>)}
       </select>
     </label>
   );
 }
 
-/** Page header, Classic Banner (Canva option A): shield and the league wordmark, the nav (League, Chat,
- *  Parlay menu, Commissioner, theme), then the page title over a gold rule with its subtitle. */
-export default function Topbar({ title, sub, home }) {
+/** Page header: the shield, the sections, who you are and the theme. Every public page opens with its own headline, so the
+ *  page title is kept for screen readers; the commissioner's pages show it. */
+export default function Topbar({ title, sub }) {
   const { state } = useLeague();
   const hydrated = useHydrated();
   const ready = hydrated && state.ready;
@@ -92,51 +93,46 @@ export default function Topbar({ title, sub, home }) {
     ? `NFL Week ${clock.active}${clock.firstKick && Date.parse(clock.firstKick) <= Date.now() ? '' : clock.wednesday ? ' · Wednesday kickoff' : clock.firstKickLabel ? ' · ' + clock.firstKickLabel : ''}`
     : '';
   const subText = (hydrated && state.bootError) ? 'The league data didn\u2019t load' : (ready ? [sub || '', clockBit].filter(Boolean).join(' · ') : 'Loading the league\u2026');
-  const lore = ident.lore;
-  const est = lore && lore.champions && lore.champions.length ? lore.champions[0].year : null;
-  const eyebrow = [est ? 'Est. ' + est : '', lore ? `${lore.seasonCount} seasons` : ''].filter(Boolean).join(' · ');
   return (
     <header className="topbar">
       <div className="masthead">
-        <Link className="lockup" href={HOME_PATH} aria-label="Our Holm League home">
-          <LockupMark />
-          <span className="lockup__type">
-            {eyebrow ? <span className="lockup__eyebrow">{eyebrow}</span> : null}
-            <span className="lockup__name">{(hydrated && state.config.leagueName) || 'Our Holm League'}</span>
-          </span>
-        </Link>
+        <Link className="lockup" href={HOME_PATH} aria-label={`${(hydrated && state.config.leagueName) || 'Our Holm League'} home`}><LockupMark /></Link>
+        <nav className="desknav" aria-label="Sections">
+          {ROUTES.filter((r) => r.group === 'tab').map((r) => (
+            <Link key={r.path} className="navlink" href={r.path} aria-current={r.route === current ? 'page' : undefined}>{r.label}</Link>
+          ))}
+        </nav>
         <div className="tools">
-          <nav className="desknav" aria-label="Sections">
-            {ROUTES.filter((r) => r.group === 'tab').map((r) => (
-              <Link key={r.path} className="navlink" href={r.path} aria-current={r.route === current ? 'page' : undefined}>{r.label}</Link>
-            ))}
-          </nav>
           {hydrated && state.config.chat ? <a className="navlink navlink--wa" href={state.config.chat} target="_blank" rel="noopener">WhatsApp</a> : null}
           {ready ? <YouPicker /> : null}
           <ThemeMenu />
         </div>
       </div>
-      {/* On League the wordmark already says it, and the home page opens with its own headline, so there the page title is
-          kept for screen readers only. */}
-      <div className={'titles' + (route === 'league' ? ' titles--home' : home ? ' titles--bare' : '')}>
-        <h1 className={route === 'league' || home ? 'sr-only' : undefined}>{title || 'Our Holm League'}</h1>
+      <div className="titles">
+        <h1 className={route === 'admin' ? undefined : 'sr-only'}>{title || 'Our Holm League'}</h1>
         <span className="sub" aria-live="polite">{subText}</span>
       </div>
     </header>
   );
 }
 
-/** Wraps a page: renders the Topbar and, once data is loaded, the page body. */
-/** `home`: the navy home page look (last section of globals.css) and no visible page title.
+// Weeks and picks keep boxes around their forms and boards. The other pages are open: headings and tables, no boxes.
+const BOXED = ['week', 'pick'];
+
+/** Wraps a page: renders the Topbar and, once data is loaded, the page body.
  *  `early`: the page can paint before the store boots (League renders its lore from the server).
+ *  `wait`: the page's own numbers are still loading, so keep the placeholder.
  *  `skeleton`: which placeholder layout to show until then (see Skeletons.js). */
-export function Page({ title, sub, children, early, skeleton, home }) {
+export function Page({ title, sub, children, early, wait, skeleton }) {
   const { state } = useLeague();
   const hydrated = useHydrated();
+  const route = routeFor(usePathname() || HOME_PATH);
+  const cls = route === 'admin' ? undefined : BOXED.includes(route) ? 'home' : 'home open';
   return (
     <>
-      <Topbar title={title} sub={sub} home={home} />
-      <main id="view" className={home ? 'home' : undefined}>{(hydrated && state.ready) || early ? children : <PageSkeleton kind={skeleton} label={'Loading ' + (title || 'the page')} />}</main>
+      <Field />
+      <Topbar title={title} sub={sub} />
+      <main id="view" className={cls}>{((hydrated && state.ready) || early) && !wait ? children : <PageSkeleton kind={skeleton} label={'Loading ' + (title || 'the page')} />}</main>
     </>
   );
 }

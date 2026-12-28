@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { ident } from '../lib/ident.mjs';
+import { ident, whoLabel } from '../lib/ident.mjs';
 import { fmtElo } from '../lib/format.mjs';
 import { finishLabel, seasonTableRows } from '../lib/season-table.mjs';
 
@@ -27,7 +27,7 @@ export default function SeasonChart({ elo, selected, onSelect }) {
     const hist = (p.career && p.career.history) || [];
     const byYear = Object.fromEntries(hist.map((s) => [s.season, s]));
     return {
-      id: r.id, name: r.name, nick: r.nick,
+      id: r.id, name: r.name, nick: whoLabel(r.name),
       finish: years.map((y) => (byYear[y] ? byYear[y].rank : null)),
       champ: years.map((y) => !!(byYear[y] && byYear[y].champion)),
       elo: elo.series[r.id],
@@ -105,7 +105,7 @@ export default function SeasonChart({ elo, selected, onSelect }) {
             <path d={path(values(p))} className="schart__line" />
             <path d={path(values(p))} className="schart__hit"><title>{p.nick}</title></path>
           </g>))}
-        <path d={path(fv)} className="schart__line schart__line--on" />
+        <path key={focus.id + mode} d={path(fv)} pathLength="1" className="schart__line schart__line--on" />
         {fv.map((v, i) => (v == null ? null : (
           <circle key={i} cx={x(i)} cy={y(v)} r={mode === 'finish' && focus.champ[i] ? 6 : 3.5}
             className={'schart__dot' + (mode === 'finish' && focus.champ[i] ? ' schart__dot--champ' : '')}>

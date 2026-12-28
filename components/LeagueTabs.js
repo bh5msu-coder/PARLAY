@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { glide } from './Look';
 
 export const LEAGUE_TABS = [
   { id: 'overview', label: 'Overview' },
@@ -46,7 +47,7 @@ export default function LeagueTabs({ tab, onChange }) {
   };
   return (
     <div className="ltabs">
-      <div className="tabs ltabs__list" role="tablist" aria-label="League sections" onKeyDown={onKey}>
+      <div className="tabs tabs--glide ltabs__list" style={glide(LEAGUE_TABS.findIndex((t) => t.id === tab), LEAGUE_TABS.length)} role="tablist" aria-label="League sections" onKeyDown={onKey}>
         {LEAGUE_TABS.map((t) => (
           <button key={t.id} ref={(el) => { refs.current[t.id] = el; }} type="button" role="tab" className="tab"
             id={'ltab-' + t.id} aria-controls={'lpanel-' + t.id} aria-selected={tab === t.id} tabIndex={tab === t.id ? 0 : -1}
