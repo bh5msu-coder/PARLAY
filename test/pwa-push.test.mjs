@@ -331,9 +331,9 @@ test('sweep refuses to run without the service key, and does not call the networ
 
 test('shell: four tabs, old pages stay, manifest and the push migration do not touch the archive', () => {
   const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
-  const nav = read('components/BottomNav.js');
-  for (const label of ['Week', 'Standings', 'Stats', 'More']) assert.match(nav, new RegExp(label));
   const routes = read('components/LeagueProvider.js');
+  // The home page tab reads "Holm" (Brad, 2026-12-28).
+  for (const label of ['Holm', 'Standings', 'Stats', 'More']) assert.match(routes, new RegExp(`label: '${label}', short: '${label}', group: 'tab'`));
   assert.match(routes, /HOME_PATH = '\/week'/);
   for (const p of ['/week', '/standings', '/stats', '/more', '/pick', '/league', '/bets', '/chat', '/commissioner']) {
     assert.match(routes, new RegExp(p.replace('/', '\\/')));
