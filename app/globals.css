@@ -1449,3 +1449,20 @@ main#view.home > :is(.tabs,.ltabs){margin-bottom:-40px}
   .tabs--glide::before,.navlink,.home .btn{transition:none}
   .home .btn:active{transform:none}
 }
+
+/* Commissioner: the same open sections as the other pages, with gold on the save buttons only. */
+main#view.commish{gap:32px}
+.commish__panel{gap:64px}
+.commish .btn{border-radius:6px}
+.commish .btn--primary{background:var(--gold-fill);color:var(--on-cta)}
+.commish .form{gap:20px;margin-top:8px}
+.commish .form > .field{max-width:640px}
+.commish .card > .card__body.inline{padding-top:24px}
+.commish .card__body + .card__head{margin-top:48px}
+.commish .legedit{padding:20px 0;gap:16px}
+.commish .dangerrow{margin-top:40px}
+.commish .card > .card__body.dangerrow{padding-top:24px;border-top:1px solid var(--line)}
+@media (max-width:719px){.commish__panel{gap:52px}}
+main#view.commish > .commish__hint{margin-top:-20px}
+.commish .legedit .field > .inline{flex-wrap:nowrap}
+.commish .legedit .field > .inline input{flex:1 1 0;min-width:0;padding-inline:10px}

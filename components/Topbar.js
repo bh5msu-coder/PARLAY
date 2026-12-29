@@ -127,7 +127,7 @@ export function Page({ title, sub, children, early, wait, skeleton }) {
   const { state } = useLeague();
   const hydrated = useHydrated();
   const route = routeFor(usePathname() || HOME_PATH);
-  const cls = route === 'admin' ? undefined : BOXED.includes(route) ? 'home' : 'home open';
+  const cls = BOXED.includes(route) ? 'home' : route === 'admin' ? 'home open commish' : 'home open';
   return (
     <>
       <Field />
