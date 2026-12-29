@@ -1463,6 +1463,6 @@ main#view.commish{gap:32px}
 .commish .dangerrow{margin-top:40px}
 .commish .card > .card__body.dangerrow{padding-top:24px;border-top:1px solid var(--line)}
 @media (max-width:719px){.commish__panel{gap:52px}}
-.commish p.commish__hint{margin-top:-20px}
+main#view.commish > .commish__hint{margin-top:-20px}
 .commish .legedit .field > .inline{flex-wrap:nowrap}
 .commish .legedit .field > .inline input{flex:1 1 0;min-width:0;padding-inline:10px}
