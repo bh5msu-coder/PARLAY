@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { applyProof, attachSlip, isSlipUrl, MISSED_EVIDENCE, proofLabel, proofStatus, slipPath, slipPublicUrl, uploadProblem, SLIP_MAX_BYTES } from '../lib/slip-proof.mjs';
+import { applyProof, attachSlip, isSlipPath, isSlipUrl, MISSED_EVIDENCE, proofLabel, proofStatus, slipPath, slipPhotoUrl, slipPublicUrl, slipStoredPath, uploadProblem, SLIP_MAX_BYTES } from '../lib/slip-proof.mjs';
 import { weekToRows, rowsToWeek } from '../lib/week-rows.mjs';
 import { deriveTicket, isPlaced } from '../lib/model.mjs';
 
@@ -17,8 +17,9 @@ test('uploadProblem refuses bad weeks, types and sizes', () => {
 });
 
 test('slipPath is per season and week, and a new upload gets a new name', () => {
-  assert.equal(slipPath(2026, 9, 'image/jpeg', '2026-11-29T18:30:05.123Z'), '2026/week-9-20261129T183005.jpg');
-  assert.equal(slipPath(2026, 9, 'image/png', '2026-11-29T18:30:06Z'), '2026/week-9-20261129T183006.png');
+  assert.equal(slipPath(2026, 9, 'image/jpeg', '2026-11-29T18:30:05.123Z', 'abc123'), '2026/week-9-20261129T183005-abc123.jpg');
+  assert.equal(slipPath(2026, 9, 'image/png', '2026-11-29T18:30:06Z', 'xyz789'), '2026/week-9-20261129T183006-xyz789.png');
+  assert.ok(isSlipPath(slipPath(2026, 9, 'image/jpeg')));
 });
 
 test('only our bucket counts as a slip link', () => {
@@ -66,4 +67,16 @@ test('not placed marks the week missed, drops a slip, and stays a valid ticket s
   applyProof(back, 'open');
   assert.equal(back.missed, undefined);
   assert.equal(proofStatus(back), 'open');
+});
+
+test('slip photos are served through the signed-link route, old public URLs included', () => {
+  assert.equal(slipPhotoUrl({ path: '2026/week-9-20261129T183005-abc123.jpg' }),
+    '/api/slip-photo?path=2026%2Fweek-9-20261129T183005-abc123.jpg');
+  // Pre-015 rows stored a public URL; the path is recovered from it.
+  assert.equal(slipStoredPath({ url: slipPublicUrl(BASE, '2026/week-12-20261201T000000.jpg') }),
+    '2026/week-12-20261201T000000.jpg');
+  assert.equal(slipPhotoUrl({ url: 'https://evil.example/x.jpg' }), null);
+  assert.equal(slipPhotoUrl(null), null);
+  assert.ok(!isSlipPath('../secret.jpg'));
+  assert.ok(!isSlipPath('2026/week-9-x.gif'));
 });
