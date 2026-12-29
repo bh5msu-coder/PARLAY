@@ -412,7 +412,7 @@ function SlipProof({ store, wk }) {
           <a className="slipthumb" href={slipPhotoUrl(wk.slip)} target="_blank" rel="noreferrer"><img src={slipPhotoUrl(wk.slip)} alt={`Week ${wk.week} bet slip`} /></a>) : null}
         <div className="field"><label htmlFor="proof-note">Note (optional, e.g. who placed it)</label><input id="proof-note" type="text" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Placed by Chas on DraftKings" /></div>
         <div className="inline">
-          <label className={'btn btn--primary' + (busy ? ' is-busy' : '')} aria-disabled={busy || !wk.week ? 'true' : undefined}>
+          <label className={'btn btn--secondary' + (busy ? ' is-busy' : '')} aria-disabled={busy || !wk.week ? 'true' : undefined}>
             {busy ? 'Uploading…' : wk.slip && wk.slip.url ? 'Replace slip photo' : 'Upload slip photo'}
             <input type="file" accept="image/*" hidden disabled={busy || !wk.week} onChange={(e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; upload(f); }} />
           </label>
@@ -573,7 +573,7 @@ function ClaudeRecap({ store }) {
       <div className="card__body form">
         <div className="inline">
           <select aria-label="Week" value={week} onChange={(e) => setWeek(Number(e.target.value))}>{settled.map((n) => <option key={n} value={n}>{'Week ' + n}</option>)}</select>
-          <button className="btn btn--primary" type="button" onClick={generate} disabled={busy || !week}>{busy ? 'Writing…' : 'Write recap'}</button>
+          <button className="btn btn--secondary" type="button" onClick={generate} disabled={busy || !week}>{busy ? 'Writing…' : 'Write recap'}</button>
         </div>
         {err ? <p className="rules rules--warn">{err + (draft ? ' Showing the built-in recap instead.' : '')}</p> : null}
         {draft ? <>
