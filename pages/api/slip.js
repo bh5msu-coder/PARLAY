@@ -1,10 +1,11 @@
 /** POST /api/slip: store a photo of a week's placed bet slip. Commissioner only.
  *  Body (JSON): { pass, week, contentType, data } where data is the image as base64. The browser shrinks
  *  the photo first. The passphrase is checked by holm_parlay_check_pass (rate limited, migration 003);
- *  the file goes to the public bucket holm-slips (migration 013) with the server-only key.
+ *  the file goes to the private bucket holm-slips (migrations 013+015) with the server-only key;
+ *  photos are read back through /api/slip-photo, which mints short-lived signed URLs.
  *  Returns { url, path, at }. Nothing about the week changes here: the Commissioner form attaches the
  *  photo to the draft and Save week records it. */
-import { SLIP_BUCKET, slipPath, slipPublicUrl, uploadProblem } from '../../lib/slip-proof.mjs';
+import { SLIP_BUCKET, slipPath, slipPhotoUrl, uploadProblem } from '../../lib/slip-proof.mjs';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://ivucfpduvaiyxjcqbsqa.supabase.co';
 const SUPABASE_KEY = process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_KEY || 'sb_publishable_l8oekCrp1RalXOZBZjtTNQ_LmR6x-8D';
@@ -41,7 +42,7 @@ export default async function handler(req, res) {
       body: bytes,
     });
     if (!up.ok) { res.status(502).json({ error: `Storage refused the photo (${up.status})` }); return; }
-    res.status(200).json({ url: slipPublicUrl(SUPABASE_URL, path), path, at });
+    res.status(200).json({ url: slipPhotoUrl({ path }), path, at });
   } catch (e) {
     res.status(502).json({ error: 'Upload failed' });
   }

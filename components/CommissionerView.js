@@ -13,7 +13,7 @@ import { recapFacts } from '../lib/recap-facts.mjs';
 import { mergeSettings, mergeNicknames, changedNicknames, NICK_MAX } from '../lib/league-config.mjs';
 import { withoutMergedPayments } from '../lib/payments.mjs';
 import { weekToRows } from '../lib/week-rows.mjs';
-import { applyProof, attachSlip, proofStatus, SLIP_MAX_BYTES } from '../lib/slip-proof.mjs';
+import { applyProof, attachSlip, proofStatus, slipPhotoUrl, SLIP_MAX_BYTES } from '../lib/slip-proof.mjs';
 import CommishPicks from './CommishPicks';
 import { DiscrepancyCard } from './Dashboard';
 import { cachedHistory, loadHistory } from '../lib/history.mjs';
@@ -409,7 +409,7 @@ function SlipProof({ store, wk }) {
       <div className="card__body form">
         <p className="muted">Upload a photo or screenshot of the placed slip. It shows on the week for everyone and marks the ticket placed. No slip? Mark it placed anyway, or mark a week that was never submitted. Then Save week.</p>
         {wk.slip && wk.slip.url ? (
-          <a className="slipthumb" href={wk.slip.url} target="_blank" rel="noreferrer"><img src={wk.slip.url} alt={`Week ${wk.week} bet slip`} /></a>) : null}
+          <a className="slipthumb" href={slipPhotoUrl(wk.slip)} target="_blank" rel="noreferrer"><img src={slipPhotoUrl(wk.slip)} alt={`Week ${wk.week} bet slip`} /></a>) : null}
         <div className="field"><label htmlFor="proof-note">Note (optional, e.g. who placed it)</label><input id="proof-note" type="text" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Placed by Chas on DraftKings" /></div>
         <div className="inline">
           <label className={'btn btn--primary' + (busy ? ' is-busy' : '')} aria-disabled={busy || !wk.week ? 'true' : undefined}>

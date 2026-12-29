@@ -16,8 +16,8 @@ import InfoTip from './InfoTip';
 import { payerShare } from '../lib/league-store.mjs';
 import { buildRecap } from '../lib/recap.mjs';
 import { weeklyLegs, weeklyTickets } from '../lib/stats.mjs';
-import { SUPABASE_URL, toast } from '../lib/clients.mjs';
-import { isSlipUrl } from '../lib/slip-proof.mjs';
+import { toast } from '../lib/clients.mjs';
+import { slipPhotoUrl } from '../lib/slip-proof.mjs';
 import { DEFAULT_CHAT_URL } from '../lib/pick-form.mjs';
 import SweatBar from './SweatBar';
 import PickChanges from './PickChanges';
@@ -91,7 +91,7 @@ function TicketFacts({ store, week, savedRows, need, pending, s, statusEl, grade
   const proof = 'Proof of placement: ' + rule(config, 'placementProof').text.charAt(0).toLowerCase() + rule(config, 'placementProof').text.slice(1);
   const t = st.ticket;
   const placed = t.state !== 'proposed';
-  const slip = week.slip && isSlipUrl(SUPABASE_URL, week.slip.url) ? week.slip : null;
+  const slipUrl = slipPhotoUrl(week.slip);
   const payers = store.weekPayers(week);
   const legs = week.legs || [];
   const split = rule(config, 'payoutSplit');
@@ -122,7 +122,7 @@ function TicketFacts({ store, week, savedRows, need, pending, s, statusEl, grade
           </div>
         ))}
       </dl>
-      {slip ? <div className="card__body"><a className="slipthumb" href={slip.url} target="_blank" rel="noreferrer"><img src={slip.url} alt={`Week ${week.week} bet slip`} loading="lazy" /><span className="small">Slip photo · tap to open</span></a></div> : null}
+      {slipUrl ? <div className="card__body"><a className="slipthumb" href={slipUrl} target="_blank" rel="noreferrer"><img src={slipUrl} alt={`Week ${week.week} bet slip`} loading="lazy" /><span className="small">Slip photo · tap to open</span></a></div> : null}
     </section>
   );
 }
