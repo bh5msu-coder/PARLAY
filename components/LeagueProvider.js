@@ -10,7 +10,7 @@ let singleton = null;
 /** Path → route name. The store's refresh logic keys off these names.
  *  The phone shows the four `tab` routes. Everything else stays reachable from More. */
 export const ROUTES = [
-  { path: '/week', route: 'week', label: 'This Week', short: 'Week', group: 'tab' },
+  { path: '/week', route: 'week', label: 'Holm', short: 'Holm', group: 'tab' },
   { path: '/standings', route: 'standings', label: 'Standings', short: 'Standings', group: 'tab' },
   { path: '/stats', route: 'stats', label: 'Stats', short: 'Stats', group: 'tab' },
   { path: '/more', route: 'more', label: 'More', short: 'More', group: 'tab' },

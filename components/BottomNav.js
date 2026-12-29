@@ -17,7 +17,7 @@ function TabIcon({ route }) {
   return <svg {...common}><circle cx="12" cy="8" r="3" /><path d="M6 19.5c.8-2.8 3-4.2 6-4.2s5.2 1.4 6 4.2" /></svg>;
 }
 
-/** Phone tab bar: This Week, Standings, Stats, More. Less-used pages live under More. */
+/** Phone tab bar: Holm (the home page), Standings, Stats, More. Less-used pages live under More. */
 export default function BottomNav() {
   const current = tabFor(routeFor(usePathname() || HOME_PATH));
   const tabs = ROUTES.filter((r) => r.group === 'tab');
