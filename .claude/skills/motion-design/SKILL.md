@@ -7,6 +7,31 @@ description: "UI animation and motion rules: animation principles, 40 named moti
 
 Apply these rules whenever adding or reviewing animation, transitions, or interaction feedback. Name effects precisely instead of describing them vaguely.
 
+## Before you animate
+
+These limits override every effect in the motion sections below.
+
+- **Check frequency first.** Check how often the action is used before
+  adding motion. Search, menus, shortcuts and table actions open instantly.
+- One or two kinds of micro-interaction per page, used the same way
+  everywhere.
+- Never count up numbers in a table or list. They are wrong while they run.
+  Never invent a stat to animate.
+- Give keyboard focus the same effect as hover, and never hide information
+  behind hover.
+- Animate `transform` and `opacity` only. Exceptions: `blur` on small icons,
+  `clip-path` for a mask reveal, `stroke-dashoffset` for a line draw, and
+  `width` on a sliding tab marker.
+- Reduced motion turns every effect off and shows the end state. A blanket
+  `*` rule misses `::before` and `::after`, so name them too.
+- Put final numbers and text in the HTML, so the page reads correctly if the
+  script fails.
+- Keep any resting tilt under 5 degrees. No cursor effects on touch.
+- Keep the CTA clickable from the first frame. Entrance animations never
+  delay it.
+- When an icon changes state (copy to check, plus to cross), update its
+  screen reader label too.
+
 ## Animation principles
 
 - Squash & stretch: elements compress slightly on impact and stretch
@@ -24,8 +49,8 @@ Apply these rules whenever adding or reviewing animation, transitions, or intera
 - Arcs: move elements along curved paths, not straight lines.
 - Secondary action: add a small supporting flourish that reinforces
   the main action.
-- Snappy timing: keep UI animations under 300ms; duration sets the
-  feel.
+- Snappy timing: keep UI animations at 350ms or less; duration sets the
+  feel. One exception: the success tick, about 470ms.
 - Exaggerated feedback: push feedback slightly past realistic so the
   moment registers.
 - Solid drawing / 3D: give flat elements depth and volume.
@@ -54,7 +79,8 @@ Named effects — use these terms when specifying/prompting animation:
 - **Shape morph** — one shape smoothly melts/transforms into another.
 - **Parallax** — near layers move faster than far layers, creating
   3D depth on scroll or cursor move.
-- **Glitch** — image briefly breaks up as if malfunctioning.
+- **Glitch** — image briefly breaks up as if malfunctioning. Never flash
+  more than three times a second (seizure risk).
 - **Burst** — lines/dots shoot outward the moment something appears.
 - **Shape transition** — shapes sweep across the frame, uncovering
   the next scene.
@@ -117,7 +143,8 @@ explicitly (Den Kravchu's list):
 - **Closing brackets** — bracket characters [ ] slide inward to hug
   the label on hover/active.
 - **Button becomes "Sent"** — submit button morphs through states:
-  label → spinner/checkmark → "Sent", instead of a separate toast.
+  label → spinner → "Sent", instead of a separate toast. Show "Sent"
+  only after the server confirms.
 - **Selection hop** — the active tab/pill indicator hops/slides to
   the newly selected item rather than teleporting.
 - **Plus to cross** — a + icon rotates 45° into an × when its
@@ -154,7 +181,7 @@ More micro-interactions (ask by name, part 2):
 Interaction feedback details:
 
 - **Pulse to confirm** — success gets a felt pulse/scale beat, not
-  just a "Saved" label.
+  just a "Saved" label. Only after the server confirms.
 - **Grow the same element** — expand the tapped element into the next
   view instead of swapping screens, so the eye never loses it
   (shared-element transition).
@@ -195,6 +222,20 @@ Transition types (pick by what changed):
 - **Continuity transition** — common elements persist and morph
   between screens (shared-element), so the UI never "jumps."
 
+
+More micro-interactions (ask by name, part 4):
+
+- **Edge glow** — screen edges glow while the app loads/thinks
+  (Siri-style), instead of a spinner.
+- **Text morph** — when a word changes, shared letters slide to
+  their new places and new letters fade in.
+- **Genie effect** — closing panel gets sucked into its button,
+  like minimizing a Mac window.
+- **Ring to check** — loading ring closes, becomes a checkbox, and
+  draws its own checkmark.
+- **Idle mascot** — characters float and blink at rest so social/
+  invite screens feel alive, not clip-arty.
+
 ## Premium motion details (exact values)
 
 Cheap vs. premium is mostly motion quality. Concrete specs:
@@ -224,8 +265,47 @@ cheap — animate the in-between):
   back (scales down / moves up) behind it.
 - **File drop / drag** — item lifts to ~110% when grabbed, settles
   into the drop target at reduced scale (~55% thumbnail).
-- **Payment success** — checkmark draws first, then a small confetti
+- **Payment success** — once the server confirms, checkmark draws first, then a small confetti
   burst (~18 pieces) falling under realistic gravity.
+
+
+Animation implementation details:
+
+- **Entrances start at scale ~0.95–0.97 + opacity 0**, never scale 0;
+  buttons press to scale 0.97 (~150ms ease-out).
+- **Hover grow ~2%**, not 5% over 300ms — that's too much for hover.
+- **Don't double-animate** — if the panel slides in, its links don't
+  also animate; the extra motion just feels heavy.
+- **Ease by direction** — entering/leaving: ease-out; moving within
+  the screen: ease-in-out; never ease-in for entrances.
+- **Custom easing curves** (e.g. cubic-bezier(0.645, 0.045, 0.355, 1))
+  over the CSS built-ins.
+- **Only the first tooltip waits** — once one is open, the next shows
+  instantly with no animation.
+- **Hover flicker fix** — move a child on hover, not the hovered
+  element itself, so the hover state doesn't drop.
+- **Wrong password shakes** — translateX 0, −10, 10, −6, 6, −3, 0px
+  over ~360ms, plus the red state.
+- **Steppers slide directionally** — next step enters from the
+  direction of travel instead of crossfading.
+- **Accordion height animates** — `interpolate-size: allow-keywords`
+  lets `height: auto` transition smoothly.
+- **Velocity handoff** — flicks/drags release into a spring that
+  keeps the release velocity, not a fixed-duration transition;
+  carousels resist past either end, then spring back.
+- **Arc peak** — things traveling on an arc scale up (~1.3) and grow
+  their shadow at the peak.
+- **Swap in place** — when replacing one element with another, the
+  new one takes the slot immediately (popLayout-style), no gap.
+- **Shaky animation fix** — `will-change: transform` keeps the
+  element on the GPU instead of swapping renderers mid-flight.
+- **Object constancy** — values slide/roll instead of swapping so
+  the eye can follow; animate only the digit/part that changed.
+- **Natural mapping + snapping** — controls move the way the real
+  thing would (older rolls up, younger down) and settle on whole
+  values; flicks glide with inertia to a stop.
+- **Multimodal feedback** — sound matches what's on screen (each
+  value ticking past is seen and heard together).
 
 ## Premium UI animations (ask by name)
 
@@ -248,6 +328,23 @@ cheap — animate the in-between):
   show exactly where it will land.
 - **Gravity dissolve** — deleted item breaks apart and falls with
   accelerating gravity.
+
+
+More named transitions (ask by name; standard meanings):
+
+- **Number pop-in** — value scales/pops as it changes.
+- **Gooey plus reveal** — + button melts open into its actions.
+- **Avatar group hover** — stacked avatars fan out on hover.
+- **Card stack hover** — stacked cards spread to preview the deck.
+- **Error shake** — field/element shakes on invalid input.
+- **Input clear dissolve** — cleared text dissolves rather than
+  vanishing.
+- **Shimmer text** — light band travels across the text (loading/
+  premium states); organic shimmer is the softer, irregular variant.
+- **Dropdown morph** — menu morphs out of its trigger button.
+- **Checkbox check** — checkmark draws itself in when ticked.
+- **Confetti burst** — small celebratory burst on success (after
+  server confirmation; see payment success).
 
 ## Web effects (showpiece interactions)
 
@@ -310,6 +407,30 @@ More named effects (part 3, Ryan Naghibzadeh):
 - **Liquid glass menu** — glass menu that bends/refracts everything
   behind it as you scroll.
 
+
+More showpiece effects (part 4, Charles Liu):
+
+- **Video text mask** — a different video plays inside each headline
+  letter on hover.
+- **3D scroll character** — hero character rotates fully as you
+  scroll.
+- **Image stack intro** — photos stack in the center on load, then
+  fly out across the screen.
+- **Elastic text** — letters nearest the cursor stretch, then snap
+  back as it moves on.
+- **Particle dispersion** — logo builds from a particle cloud, then
+  scatters around the cursor.
+- **Hover index** — hovering a list row fills it and its photo
+  follows the cursor.
+- **3D object trail** — 3D objects pop up behind the cursor and
+  shrink away.
+- **X-ray hover** — cursor acts as a scope revealing what's inside
+  the photo beneath.
+- **Rolodex carousel** — projects fan out in 3D and turn with the
+  mouse.
+- **Pixel storm** — hero pixel ball bursts into a storm on scroll,
+  then pulls back together.
+
 ## Preloaders & loading screens
 
 For sites/apps where a brief branded load is part of the experience
@@ -326,8 +447,9 @@ For sites/apps where a brief branded load is part of the experience
 
 ## Before finishing
 
-- [ ] Nothing animates linearly; entrances ease out, UI motion stays under ~300ms
-- [ ] Frequent/keyboard actions animate little or not at all
+- [ ] Nothing animates linearly; entrances ease out, UI motion stays at 350ms or less (success tick about 470ms)
+- [ ] Search, menus, shortcuts and table actions open instantly; no more than two kinds of micro-interaction on the page
 - [ ] Elements animate from their trigger (origin-aware) and can be interrupted mid-flight
 - [ ] Press/hover/drag feedback uses the exact specs above, not default fades
-- [ ] prefers-reduced-motion is respected; motion never blocks the next input
+- [ ] prefers-reduced-motion turns every effect off, ::before and ::after included; motion never blocks the next input
+- [ ] Hover effects also work on keyboard focus; no cursor effects on touch; table and list numbers stay static

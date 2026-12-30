@@ -32,6 +32,32 @@ The default flat tab bar is the tell of a vibe-coded app. Upgrade it:
 - **Swipe back anywhere** — back gesture works from anywhere on
   screen, not only the edge.
 
+
+Mobile-web details (feel native in the browser):
+
+- **Inputs at 16px+** — smaller input text makes iPhones zoom in on
+  tap.
+- **Kill the tap flash** — transparent tap highlight; give links and
+  buttons their own `:active` state instead.
+- **Right keyboard per field** — `inputmode="numeric"` for numbers,
+  `type="email"` for email, `autocomplete="one-time-code"` so SMS
+  codes autofill, `enterkeyhint="send"` in chat inputs.
+- **Hover only where hover exists** — wrap hover styles in
+  `@media (hover: hover)` so they don't stick after a tap.
+- **Overscroll containment** — popups/sheets get
+  `overscroll-behavior: contain` so scrolling them never scrolls the
+  page behind.
+- **No double-tap zoom on buttons** — `touch-action: manipulation`.
+- **Scroll-snap carousels** — mandatory snap on the track, align on
+  each card, so every swipe lands on a card.
+- **Theme without the flash** — set the theme in a blocking script
+  in the head so refresh never paints the wrong theme; disable
+  transitions during a theme switch so everything doesn't animate.
+- **Anchor offset** — `scroll-margin-top` equal to the sticky header
+  height so anchored headings don't land underneath it.
+- **`100dvh`, not `100vh`** — full-height sections use dynamic
+  viewport units so mobile Safari chrome doesn't break them.
+
 ## App components by name
 
 Ask for these by name — AI builds them correctly when named:
@@ -48,6 +74,31 @@ Ask for these by name — AI builds them correctly when named:
 - **Slider** — draggable thumb on a track for a value/range.
 - **Modal** — centered dialog over a dimmed backdrop.
 - **Context menu** — long-press/right-click menu of item actions.
+
+## App store screenshots
+
+Screenshot sets that sell the app (Charles Liu's redesign series):
+
+- **Brand colors, not AI purple** — build the set from colors/type
+  the brand already owns, so it's recognizable before the logo.
+- **One short headline per screenshot** — they render tiny in
+  search; the real app UI does the rest.
+- **First three carry it** — most people only see the first 3 in
+  search: hook, proof, and best feature go there.
+- **Social proof with volume** — "4.8 ★ · 43M ratings" under the
+  name; a rating without volume reads as a claim.
+- **Awards up front** — a trusted award/credential early makes
+  everything after it look better (halo effect).
+- **One continuous scene** — a single sky/route/progress bar runs
+  across every screenshot, so swiping feels like progress.
+- **Break out of the phone** — key UI/covers spill past the device
+  frame and across screenshot edges for depth.
+- **Signature move** — repeat one brand-owned element (word tiles,
+  route line, mascot) so any single screenshot is identifiable.
+- **Anchor with numbers** — "as low as $0", "3–7 min" set the scale;
+  vague "affordable/quick" doesn't.
+- **Equal-lightness color fields** — set background colors to the
+  same OKLCH lightness so white text stays readable (~5:1) on all.
 
 ## Before finishing
 
