@@ -1,24 +1,24 @@
-/* One look for every page (Brad, 2026-12-28), in football colors since 2026-12-30: leather brown ground, lace white ink,
- *  leather orange for a yes, plain ash for a miss. The strongest white is kept for the one main button and a title
- *  (the --gold tokens). The manager using this phone is the reverse of everyone else: leather name, white bar. --alert is for errors and deletes only. */
+/* One look for every page (Brad, 2026-12-28), graphite and bright blue since 2026-12-30. Graphite ground, white ink,
+ *  white for a yes, gray for a miss. Blue (the --gold tokens) is kept for three things: the one main button, the manager
+ *  using this phone, and a title. --alert is for errors and deletes only. */
 :root{
-  --surface-0:#150c07;--surface-100:#24160d;--surface-200:#3a2517;--control:#2c1b11;--picked:#5b3a24;--line:#3a2517;--line-strong:#8f715a;
-  --ink:#fbf4e4;--ink-muted:#c8b29c;--cream:#fbf4e4;--eyebrow:#c8b29c;--gold:#ffffff;--gold-fill:#fbf4e4;
-  --brand:#e39a62;--on-brand:#1c0e05;--accent2:#ffffff;--focus:#ffffff;--cta:#fbf4e4;--on-cta:#2b170c;--rule:#ffffff;--teal-deep:#c8b29c;
-  --win:#eda570;--win-tint:#472816;--loss:#b3a296;--loss-tint:#2c1b11;--pending:#e8d8c0;--push:var(--ink-muted);--alert:#ff9d8f;
-  --bar:#5e412d;--bar-up:#c47a45;--seg-0:#955429;--seg-1:#cf8650;--seg-2:#fbf4e4;--track:#2a1a10;--mark:#fbf4e4;
-  --sky:radial-gradient(90% 100% at 88% 0,#6a3a1c 0,#462613 28%,#28160c 58%,#150c07 100%);
+  --surface-0:#101214;--surface-100:#1a1d21;--surface-200:#2a2f35;--control:#20242a;--picked:#414952;--line:#2a2f35;--line-strong:#76808c;
+  --ink:#f3f5f7;--ink-muted:#aab3bd;--cream:#f3f5f7;--eyebrow:#aab3bd;--gold:#6db6ff;--gold-fill:#3b9bff;
+  --brand:#f3f5f7;--on-brand:#1a1d21;--accent2:#6db6ff;--focus:#6db6ff;--cta:#3b9bff;--on-cta:#04162b;--rule:#6db6ff;--teal-deep:#aab3bd;
+  --win:#ffffff;--win-tint:#383f47;--loss:#a3abb4;--loss-tint:#20242a;--pending:#cbd2d9;--push:var(--ink-muted);--alert:#ff9d8f;
+  --bar:#4c555f;--bar-up:#bcc4cc;--seg-0:#6d7782;--seg-1:#bcc4cc;--seg-2:#ffffff;--track:#22262b;--mark:#3b9bff;
+  --sky:radial-gradient(90% 100% at 88% 0,#3b444e 0,#2a3037 28%,#1a1e22 58%,#101214 100%);
   --font-display:var(--f-display),"Sofia Sans Extra Condensed","Arial Narrow",sans-serif;--font-sans:var(--f-sans),"Sofia Sans",system-ui,sans-serif;--font-mono:var(--font-sans);
   --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--space-8:32px;
   --radius-sm:4px;--radius-md:8px;--radius-pill:999px;
 }
 :root[data-theme="light"]{
-  --surface-0:#f7f1e6;--surface-100:#fffdf8;--surface-200:#eadfcd;--control:#eadfcd;--picked:#fffdf8;--line:#ddd0bb;--line-strong:#8a745f;
-  --ink:#2b170c;--ink-muted:#6a5443;--cream:#2b170c;--eyebrow:#6a5443;--gold:#2b170c;--gold-fill:#4a2410;
-  --brand:#8a4316;--on-brand:#ffffff;--accent2:#2b170c;--focus:#2b170c;--cta:#4a2410;--on-cta:#fbf4e4;--rule:#2b170c;--teal-deep:#6a5443;
-  --win:#8a4316;--win-tint:#f0dcc8;--loss:#665a50;--loss-tint:#eadfcd;--pending:#6a5443;--alert:#a82a1c;
-  --bar:#cdb9a2;--bar-up:#a9602e;--seg-0:#7a3d17;--seg-1:#c78554;--seg-2:#2b170c;--track:#e6dac6;--mark:#2b170c;
-  --sky:radial-gradient(90% 100% at 88% 0,#ead0b4 0,#f1e2cf 34%,#f7f1e6 78%);
+  --surface-0:#f3f4f6;--surface-100:#ffffff;--surface-200:#e0e3e7;--control:#e0e3e7;--picked:#ffffff;--line:#d0d5da;--line-strong:#717b86;
+  --ink:#15191d;--ink-muted:#4c555e;--cream:#15191d;--eyebrow:#4c555e;--gold:#0a5cb8;--gold-fill:#0b62c4;
+  --brand:#2a3037;--on-brand:#ffffff;--accent2:#0a5cb8;--focus:#0a5cb8;--cta:#0b62c4;--on-cta:#ffffff;--rule:#0a5cb8;--teal-deep:#4c555e;
+  --win:#15191d;--win-tint:#d6dbe0;--loss:#5a636c;--loss-tint:#e6e9ec;--pending:#4c555e;--alert:#a82a1c;
+  --bar:#b2bac2;--bar-up:#4f5a65;--seg-0:#343c44;--seg-1:#8d97a1;--seg-2:#0b62c4;--track:#dce0e4;--mark:#0b62c4;
+  --sky:radial-gradient(90% 100% at 88% 0,#d5dbe1 0,#e6e9ed 34%,#f3f4f6 78%);
 }
 *{box-sizing:border-box}
 html{color-scheme:dark}
@@ -1114,7 +1114,7 @@ main#view.home{gap:64px;padding-top:8px}
 .wb th:nth-child(1){width:17%}.wb th:nth-child(2){width:27%}.wb th:nth-child(3){width:9%}.wb th:nth-child(4){width:10%}.wb th:nth-child(5){width:9%}.wb th:nth-child(7){width:9%}
 :is(.wb__who,.rt__who){font-weight:600}
 :is(.wb,.rt) :is(.wb__who,.rt__who,.wb__pick){white-space:normal;overflow-wrap:anywhere}
-.home tr.me :is(.wb__who,.rt__who,td b){color:var(--brand);font-weight:700}
+.home tr.me :is(.wb__who,.rt__who,td b){color:var(--gold);font-weight:700}
 .wb td.wb__pts{font:800 27px/26px var(--font-display);text-align:right}
 .wb :is(th,td).wb__opp{padding-left:16px}
 .wb .wb--a td{border-top:1px solid var(--line);padding-top:18px}
@@ -1162,7 +1162,7 @@ main#view.home{gap:64px;padding-top:8px}
 .home .hits{list-style:none;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 56px;margin-top:24px}
 .hits li{display:grid;grid-template-columns:136px minmax(0,1fr) 68px;gap:12px;align-items:center;padding:8px 0}
 .hits b{font-weight:600}
-.hits li.me b{color:var(--brand)}
+.hits li.me b{color:var(--gold)}
 .hits__track{height:12px}
 .hits__track i{display:block;height:100%;background:var(--bar-up)}
 .hits li.me i{background:var(--gold-fill)}
@@ -1266,7 +1266,7 @@ body:has(#host-panel) .lead__h{font-size:clamp(50px,5.4vw,84px)}
 .hsec__h{font-size:clamp(38px,4.4vw,54px)}
 .home .hsec__note.small{font-size:15px;line-height:22px;margin-top:14px}
 .home .is-title{color:var(--gold);font-weight:700}
-.home .is-me{color:var(--brand)}
+.home .is-me{color:var(--gold)}
 .home :is(.btn--secondary,.btn--ghost){border-color:transparent;background:var(--surface-200);color:var(--ink);border-radius:6px}
 .home .btn--ghost{background:none;color:var(--ink-muted)}
 .home :is(.btn--secondary,.btn--ghost):hover{background:var(--picked);color:var(--ink)}
@@ -1306,7 +1306,7 @@ main#view.home > :is(.tabs,.ltabs){margin-bottom:-40px}
 .open .hstand th{white-space:normal;vertical-align:bottom}
 .open .hstand tbody tr:first-child td{border-top:0}
 .open tr.me td{background:none}
-.open tr.me .rank,.open tr.me td b{color:var(--brand)}
+.open tr.me .rank,.open tr.me td b{color:var(--gold)}
 .open td b{font-weight:600}
 .open .hero__track{margin-top:16px}
 .open .card:not(.loadnote){background:none;border:0;border-radius:0;box-shadow:none}

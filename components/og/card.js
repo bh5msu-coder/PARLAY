@@ -1,9 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-/** Link preview art in the site's colors: leather ground, lace white rule, leather orange for a hit. Built at deploy time. */
+/** Link preview art in the site's colors: graphite ground, blue rule, white for a hit. Built at deploy time. */
 export const OG_SIZE = { width: 1200, height: 630 };
-const C = { ground: '#150c07', card: '#24160d', ink: '#fbf4e4', muted: '#c8b29c', rule: '#fbf4e4', win: '#eda570', loss: '#b3a296', pending: '#e8d8c0' };
+const C = { ground: '#101214', card: '#1a1d21', ink: '#f3f5f7', muted: '#aab3bd', rule: '#3b9bff', win: '#ffffff', loss: '#a3abb4', pending: '#cbd2d9' };
 
 /** Sofia Sans Extra Condensed (the site's title face) from Google Fonts at build time; the default face if it cannot load. */
 export async function ogFonts() {
