@@ -2,7 +2,7 @@
 import { sweatChips, sweatOn } from '../lib/sweat.mjs';
 import { whoLabel } from '../lib/ident.mjs';
 
-/** Game-day sweat bar: every leg as a chip that turns green or red as it settles. Pinned under the
+/** Game-day sweat bar: every leg as a chip that fills or fades as it settles. Pinned under the
  *  top on phones. Only shows once games have started and the ticket still has legs to play. */
 export default function SweatBar({ graded }) {
   if (!sweatOn(graded)) return null;

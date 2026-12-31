@@ -341,7 +341,7 @@ test('shell: four tabs, old pages stay, manifest and the push migration do not t
   const manifest = JSON.parse(read('public/manifest.webmanifest'));
   assert.equal(manifest.display, 'standalone');
   assert.equal(manifest.start_url, '/week');
-  assert.equal(manifest.background_color, '#070d14');
+  assert.equal(manifest.background_color, '#101214');
   assert.ok(manifest.icons.some((i) => i.sizes === '192x192'));
   assert.ok(manifest.icons.some((i) => i.sizes === '512x512'));
   const sw = read('public/sw.js');
