@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 import { gradeLeg, gradeWeek } from '../lib/grade.mjs';
-import { resolveNflWeek } from '../lib/nfl-clock.mjs';
+import { loadNflClock, resolveNflWeek } from '../lib/nfl-clock.mjs';
 import { computeStandings, leagueLegTally, parlayExtras } from '../lib/standings.mjs';
 import { calcParlayStats } from '../lib/history-stats.mjs';
 import { nextUnusedWeek, openPickWeek, placedTicketPicks } from '../lib/pick-form.mjs';
@@ -110,4 +110,14 @@ test('week share line', async () => {
   assert.equal(weekShareText({ week: 8, status: '0 of 11 hit · killed by DJ Cricket', odds: 79578, url: 'https://x/week' }),
     'Week 8: 0 of 11 hit · killed by DJ Cricket · +79,578\nhttps://x/week');
   assert.equal(weekShareText({ week: 9, status: 'Picks open', odds: '', url: 'u' }), 'Week 9: Picks open\nu');
+});
+
+test('clock: the NFL playoffs hold the season on Week 18, and preseason waits on Week 1', async () => {
+  const board = (type, number) => ({ season: { type }, week: { number }, events: [{ date: '2027-01-10T18:00Z', status: { type: { state: 'post', completed: true } } }] });
+  const espn = (type, number) => ({ scoreboard: async (w) => (w === 'now' ? board(type, number) : board(2, w)) });
+  assert.equal((await loadNflClock(espn(3, 1))).active, 18);
+  assert.equal((await loadNflClock(espn(4, 1))).active, 18);
+  assert.equal((await loadNflClock(espn(2, 17))).active, 18);
+  const pre = { scoreboard: async (w) => (w === 'now' ? { season: { type: 1 }, week: { number: 3 } } : { events: [{ date: '2027-09-10T00:20Z', status: { type: { state: 'pre' } } }] }) };
+  assert.equal((await loadNflClock(pre)).active, 1);
 });
