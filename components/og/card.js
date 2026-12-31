@@ -1,9 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-/** Link preview art in the site's colors: navy ground, gold rule, teal brand. Built at deploy time. */
+/** Link preview art in the site's colors: graphite ground, blue rule, white for a hit. Built at deploy time. */
 export const OG_SIZE = { width: 1200, height: 630 };
-const C = { ground: '#030d1c', card: '#0b1b30', ink: '#f3e3cf', muted: '#a3b1bf', gold: '#e2b45c', win: '#6fd3bb', loss: '#f0797d', pending: '#8db4f2' };
+const C = { ground: '#101214', card: '#1a1d21', ink: '#f3f5f7', muted: '#aab3bd', rule: '#3b9bff', win: '#ffffff', loss: '#a3abb4', pending: '#cbd2d9' };
 
 /** Sofia Sans Extra Condensed (the site's title face) from Google Fonts at build time; the default face if it cannot load. */
 export async function ogFonts() {
@@ -34,7 +34,7 @@ export async function cardElement({ eyebrow, title, status, line, stats }) {
           <span style={{ fontSize: 52, fontWeight: 700, letterSpacing: 1 }}>OUR HOLM LEAGUE</span>
         </div>
       </div>
-      <div style={{ height: 4, background: C.gold, margin: '24px 0 22px', width: '100%' }} />
+      <div style={{ height: 4, background: C.rule, margin: '24px 0 22px', width: '100%' }} />
       <span style={{ fontSize: 96, fontWeight: 700, lineHeight: 1 }}>{title}</span>
       {status ? <span style={{ fontSize: 72, fontWeight: 700, color: tone, marginTop: 6 }}>{status}</span> : null}
       {line ? <span style={{ fontSize: 34, color: C.muted, marginTop: 4 }}>{line}</span> : null}

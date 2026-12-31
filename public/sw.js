@@ -1,7 +1,7 @@
 /* Holm Parlay service worker.
  * Caches the last successful copy of the week data and the static icons, and shows Web Push alerts.
  * HTML and Next chunks are network-first so a new deploy is not stuck behind an old shell. */
-const CACHE = 'holm-shell-v3';
+const CACHE = 'holm-shell-v4';
 const PRECACHE = ['/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png', '/favicon-48.png'];
 
 self.addEventListener('install', (event) => {
