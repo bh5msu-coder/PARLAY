@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { countVisit } from '../lib/visits.mjs';
 
 const HIDE = 'hp_a2hs_hide';
 
@@ -53,7 +54,8 @@ export function InstallCard() {
   );
 }
 
-/** A one-time banner on a phone that has not installed the app. */
+/** A one-time banner on a phone that has not installed the app. It waits for the second visit, so a first look at the
+ *  scores is not covered. */
 export function InstallBanner() {
   const [show, setShow] = useState(false);
   const [prompt, setPrompt] = useState(null);
@@ -61,6 +63,9 @@ export function InstallBanner() {
   useEffect(() => {
     if (isStandalone()) return undefined;
     try { if (localStorage.getItem(HIDE) === '1') return undefined; } catch (e) { /* show it */ }
+    let visits = 0;
+    try { visits = countVisit(localStorage, sessionStorage); } catch (e) { /* storage blocked: stay hidden */ }
+    if (visits < 2) return undefined;
     setShow(true);
     const on = (e) => { e.preventDefault(); setPrompt(e); };
     window.addEventListener('beforeinstallprompt', on);

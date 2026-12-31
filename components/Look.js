@@ -34,17 +34,19 @@ export const glide = (i, n) => ({ '--i': Math.max(0, i), '--n': n });
 export function RateBar({ rate, i = 0, me, mark }) {
   return (
     <span className="rate" aria-hidden="true">
-      <span className={me ? 'is-me' : undefined} style={{ width: Math.round((rate || 0) * 1000) / 10 + '%', animationDelay: i * 40 + 'ms' }} />
+      <span className={me ? 'is-me' : undefined} style={{ width: Math.round((rate || 0) * 1000) / 10 + '%', animationDelay: Math.min(i * 10, 100) + 'ms' }} />
       {mark == null ? null : <i style={{ left: mark * 100 + '%' }} />}
     </span>
   );
 }
 
-/** Rows that change order slide to their new place instead of jumping. Give each row `ref={swap(key)}`. */
+/** Rows that change order slide to their new place instead of jumping. Give each row `ref={swap(key)}`.
+ *  Pass null while the order is not known yet, so the first real order just appears. */
 export function useSwap(order) {
   const els = useRef({});
   const tops = useRef({});
   useLayoutEffect(() => {
+    if (order == null) { tops.current = {}; return; }
     const next = {};
     for (const [k, el] of Object.entries(els.current)) {
       if (!el) continue;

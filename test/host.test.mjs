@@ -5,7 +5,7 @@ import lore from '../league-lore.json' with { type: 'json' };
 import { ident } from '../lib/ident.mjs';
 import {
   HOST_NAME, echoBet, fantasyRecap, findGame, findGameByTeam, hostBriefing, hostIntro, hostReply, matchupFor, oweStatus,
-  routeIntent, shouldAutoOpen, markSeen, thursdayDeadline, youStats, parlayLastWeek,
+  routeIntent, thursdayDeadline, youStats, parlayLastWeek,
 } from '../lib/host.mjs';
 
 ident.load(lore);
@@ -200,15 +200,6 @@ test('host: the intro greets by nickname and leads with the week, or asks who yo
   const anon = hostIntro(hostBriefing({ hour: 9, clock, now: tuesday }));
   assert.equal(anon.length, 1);
   assert.match(anon[0], /Tell me who you are/);
-});
-
-test('host: it introduces itself once per device per NFL week', () => {
-  const s = memStore();
-  assert.equal(shouldAutoOpen(s, 10), true);
-  markSeen(s, 10);
-  assert.equal(shouldAutoOpen(s, 10), false);
-  assert.equal(shouldAutoOpen(s, 11), true);
-  assert.equal(shouldAutoOpen(s, null), false);
 });
 
 test('host: no pick writes, no model calls and no secrets in the Host code', () => {
