@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { raceHeadline, raceTable, raceWeekStatus, raceWeeksStarted } from '../lib/playoff-race.mjs';
+import { existsSync } from 'node:fs';
+import { PLAYOFF_RACE, raceHeadline, raceTable, raceTrophy, raceWeekStatus, raceWeeksStarted } from '../lib/playoff-race.mjs';
 import { slimFfl } from '../pages/api/espn.js';
 
 const T = ['Nick Curtis', 'John Sachs', 'Kevin Sack', 'Adam Meltser'];
@@ -58,4 +59,16 @@ test('ffl: a two-week ESPN round gives each week its own points, never the runni
   assert.equal(pts({ pointsByScoringPeriod: { 15: 100 }, totalPointsLive: 100 }, 16), null);
   assert.equal(slimFfl(data(mid), 16).matchups.length, 1);
   assert.equal(slimFfl(data(mid), 17).matchups.length, 0);
+});
+
+test('the trophy shows only for one outright winner once every week is final', () => {
+  const all = (w17) => ({ 15: W15, 16: wk(100, 100, 100, 100), 17: w17 });
+  const final = { active: 17, snapshot: { anyStarted: true, allFinal: true } };
+  const art = raceTrophy(raceTable(all(wk(90, 110, 100, 80)), final));
+  for (const f of [art.still, art.turn]) assert.ok(existsSync(new URL('../public' + f, import.meta.url)), f + ' exists');
+  // Mid-week 17, a score that didn't load, a tie, and a season without its own art.
+  assert.equal(raceTrophy(raceTable(all(wk(90, 110, 100, 80)), { active: 17, snapshot: { anyStarted: true } })), null);
+  assert.equal(raceTrophy(raceTable({ 15: W15, 16: wk(100, 100, 100, 100) }, final)), null);
+  assert.equal(raceTrophy(raceTable(all(wk(10, 15.28, 0, 0)), final)), null);
+  assert.equal(raceTrophy(raceTable(all(wk(90, 110, 100, 80)), final), { ...PLAYOFF_RACE, trophy: undefined }), null);
 });

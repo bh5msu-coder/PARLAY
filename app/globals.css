@@ -1398,11 +1398,10 @@ main#view.home > :is(.tabs,.ltabs){margin-bottom:-40px}
 .tablewrap--wide{padding-bottom:12px;scrollbar-width:thin;scrollbar-color:var(--line-strong) var(--control)}
 .tablewrap--wide table{min-width:860px}
 
-/* One burst for a new champion (ChampionBurst). */
-.burst{position:absolute;left:min(38%,320px);top:40%;pointer-events:none}
-.burst i{position:absolute;width:9px;height:14px;background:var(--gold-fill);opacity:0;animation:burst 1.5s cubic-bezier(.2,.7,.4,1) forwards}
-.burst i:nth-child(3n){background:var(--seg-1)}.burst i:nth-child(3n+1){background:var(--ink)}
-@keyframes burst{0%{transform:none;opacity:1}40%{opacity:1}100%{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
+/* The final: the champion's trophy beside the headline, above it on phones (ChampionTrophy). */
+.race__final{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 40px;align-items:center}
+.race__final > div{grid-area:1/1}
+.trophy{display:block;grid-area:1/2;width:clamp(200px,23vw,300px);height:auto}
 /* Skeleton handoff: the page fades in where the placeholder was, with no jump. */
 .home .skel{background:none;border:0;padding:0}
 .home .skel__bar--tall{height:72px;max-width:min(620px,90%)}
@@ -1442,12 +1441,15 @@ main#view.home > :is(.tabs,.ltabs){margin-bottom:-40px}
   .h2h__what{display:none}
   .home .race__share{width:100%}
   .htop__actions .savemenu,.htop__actions .savemenu summary{flex:1 1 auto}
+  .race__final{grid-template-columns:minmax(0,1fr);gap:16px}
+  .race__final > div{grid-area:auto}
+  .trophy{grid-area:auto;width:200px;margin:0 auto}
   .champs b{font-size:28px}
   .open .awards__who{font-size:28px}
   .open .awards__val{max-width:48%}
 }
 @media (prefers-reduced-motion:reduce){
-  .rate > span,.h2h__bar i,.schart__line--on,.burst i{animation:none}
+  .rate > span,.h2h__bar i,.schart__line--on{animation:none}
   .tabs--glide::before,.navlink,.home .btn{transition:none}
   .home .btn:active{transform:none}
 }
