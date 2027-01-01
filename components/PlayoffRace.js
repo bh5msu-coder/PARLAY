@@ -1,8 +1,8 @@
 'use client';
 import { useLeague } from './LeagueProvider';
-import { ChampionBurst, Roll, useSwap } from './Look';
+import { ChampionTrophy, Roll, useSwap } from './Look';
 import { ident, whoLabel } from '../lib/ident.mjs';
-import { PLAYOFF_RACE, raceHeadline, raceRule, raceTable } from '../lib/playoff-race.mjs';
+import { PLAYOFF_RACE, raceHeadline, raceRule, raceTable, raceTrophy } from '../lib/playoff-race.mjs';
 import { fmtPts, ordinal } from '../lib/week-story.mjs';
 
 /** The playoff scores, open on the page, on top of the home page from Week 15. Each team's weeks stack into one bar, a
@@ -22,6 +22,7 @@ export default function PlayoffRace() {
   const left = t.started && best ? (best / top) * 100 + '%' : null;
   const mark = `${t.done ? 'Winning total' : 'To catch'} ${fmtPts(best)}`;
   const winners = t.done ? t.rows.filter((r) => r.place === 1) : [];
+  const trophy = raceTrophy(t);
   const past = ((ident.lore && ident.lore.champions) || []).filter((c) => c.year < PLAYOFF_RACE.season).slice(-3);
   const gap = (r) => (r.back ? <><b className="rt__gap"><Roll>{fmtPts(r.back)}</Roll></b> back</> : !t.started ? '' : r.tied ? 'Tied for first' : t.done ? 'Champion' : 'Leading');
   const you = !me ? '' : !mine ? `${whoLabel(me)} is not in the playoffs this year.`
@@ -32,10 +33,15 @@ export default function PlayoffRace() {
   };
   return (
     <section className="race" aria-label="Playoff scores">
-      <h2 className="lead__h lead__h--race">{head}{winners.length === 1 ? <ChampionBurst id={'hp_champ_' + PLAYOFF_RACE.season} /> : null}</h2>
-      <p className="lead__p">{line}</p>
-      {you ? <p className="lead__you">{loading ? '\u00a0' : you}</p> : null}
-      <button type="button" className="btn btn--big race__share" onClick={share} disabled={loading}>{t.done ? 'Share the final' : 'Share the race'}</button>
+      <div className={trophy ? 'race__final' : undefined}>
+        {trophy ? <ChampionTrophy id={'hp_champ_' + PLAYOFF_RACE.season} still={trophy.still} turn={trophy.turn} alt={`The ${PLAYOFF_RACE.season} champion trophy: the league shield in gold`} /> : null}
+        <div>
+          <h2 className="lead__h lead__h--race">{head}</h2>
+          <p className="lead__p">{line}</p>
+          {you ? <p className="lead__you">{loading ? '\u00a0' : you}</p> : null}
+          <button type="button" className="btn btn--big race__share" onClick={share} disabled={loading}>{t.done ? 'Share the final' : 'Share the race'}</button>
+        </div>
+      </div>
       {winners.length === 1 ? (
         <ol className="champs champs--short" aria-label="Recent champions">
           {past.map((c) => <li key={c.year}><span>{c.year}</span><b>{whoLabel(c.owner)}</b></li>)}

@@ -125,7 +125,7 @@ export default function SeasonChart({ elo, selected, onSelect }) {
           </table>
         </div>
       ) : null}
-      {mode === 'finish' ? <p className="muted schart__key"><span className="schart__swatch" /> Gold dot = title season. Pick a manager above or tap any faint line to switch.</p> : <p className="muted schart__key">Scale fits the data: the whole league sits within about 40 points of 1500.</p>}
+      {mode === 'finish' ? <p className="muted schart__key"><span className="schart__swatch" /> Big dot = title season. Pick a manager above or tap any faint line to switch.</p> : <p className="muted schart__key">Scale fits the data: the whole league sits within about 40 points of 1500.</p>}
     </div>
   );
 }

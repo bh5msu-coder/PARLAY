@@ -71,24 +71,29 @@ export function Roll({ children }) {
   return <span ref={ref} className="roll">{children}</span>;
 }
 
-/** One burst when a champion is known. `id` is remembered on this device, so each person sees it once. */
-export function ChampionBurst({ id }) {
-  const [on, setOn] = useState(false);
+const TURN_MS = 2600;
+
+/** The champion's trophy. It turns once, the first time this device sees it on screen, then stays still. The clip opens
+ *  and closes on the same pose as the still, so the swap does not show. `id` is what the device remembers. */
+export function ChampionTrophy({ id, still: art, turn, alt }) {
+  const [src, setSrc] = useState(art);
   useEffect(() => {
     if (still()) return undefined;
-    try {
-      if (localStorage.getItem(id)) return undefined;
-      localStorage.setItem(id, '1');
-    } catch (e) { return undefined; }
-    setOn(true);
-    const t = setTimeout(() => setOn(false), 1800);
-    return () => clearTimeout(t);
-  }, [id]);
-  if (!on) return null;
-  return (
-    <span className="burst" aria-hidden="true">{Array.from({ length: 18 }, (_, i) => (
-      <i key={i} style={{ '--x': `${Math.round(Math.cos(i * 0.7) * (90 + (i % 5) * 34))}px`, '--y': `${120 + (i % 6) * 30}px`, '--r': `${i * 67}deg`, animationDelay: (i % 4) * 30 + 'ms' }} />))}</span>
-  );
+    try { if (localStorage.getItem(id)) return undefined; } catch (e) { return undefined; }
+    let url = '', timer = 0, clip = null, off = false;
+    const play = () => {
+      if (off || url || !clip || document.hidden) return;
+      try { localStorage.setItem(id, '1'); } catch (e) { return; }
+      // A fresh object URL always starts at the first frame; a cached address may resume part way.
+      url = URL.createObjectURL(clip);
+      setSrc(url);
+      timer = setTimeout(() => setSrc(art), TURN_MS);
+    };
+    fetch(turn).then((r) => (r.ok ? r.blob() : null)).then((b) => { clip = b; play(); }).catch(() => {});
+    document.addEventListener('visibilitychange', play);
+    return () => { off = true; clearTimeout(timer); document.removeEventListener('visibilitychange', play); if (url) URL.revokeObjectURL(url); };
+  }, [id, art, turn]);
+  return <img className="trophy" src={src} width="720" height="900" alt={alt} />;
 }
 
 /** Slanted yard lines and grain behind the top of the page. Decoration only. */
