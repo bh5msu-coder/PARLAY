@@ -61,6 +61,24 @@ test('ffl: a two-week ESPN round gives each week its own points, never the runni
   assert.equal(slimFfl(data(mid), 17).matchups.length, 0);
 });
 
+test('ffl: a one-week final after a two-week semifinal lands on Week 17, not Week 16', () => {
+  // The league's real 2026 setup: ESPN round 15 is Weeks 15 and 16, and round 16 is Week 17.
+  const game = (matchupPeriodId, a, b) => ({ matchupPeriodId, home: { teamId: 1, ...a }, away: { teamId: 2, ...b } });
+  const data = {
+    members: [], teams: [{ id: 1 }, { id: 2 }],
+    settings: { scheduleSettings: { matchupPeriods: { 14: [14], 15: [16, 15], 16: [17] } } },
+    schedule: [
+      game(15, { totalPoints: 212.06, pointsByScoringPeriod: { 15: 124.28, 16: 87.78 } }, { totalPoints: 219.56, pointsByScoringPeriod: { 15: 119, 16: 100.56 } }),
+      game(16, { totalPoints: 0, totalPointsLive: 32.6, pointsByScoringPeriod: { 17: 32.6 } }, { totalPoints: 0, totalPointsLive: 40.5, pointsByScoringPeriod: { 17: 40.5 } }),
+    ],
+  };
+  const games = (week) => slimFfl(data, week).matchups.map((m) => [m.homePoints, m.awayPoints]);
+  assert.deepEqual(games(15), [[124.28, 119]]);
+  assert.deepEqual(games(16), [[87.78, 100.56]]);
+  assert.deepEqual(games(17), [[32.6, 40.5]]);
+  assert.equal(slimFfl(data, 17).standings.find((t) => t.id === 2).points, 40.5);
+});
+
 test('the trophy shows only for one outright winner once every week is final', () => {
   const all = (w17) => ({ 15: W15, 16: wk(100, 100, 100, 100), 17: w17 });
   const final = { active: 17, snapshot: { anyStarted: true, allFinal: true } };
