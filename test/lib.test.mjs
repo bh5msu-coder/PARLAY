@@ -105,6 +105,15 @@ test('week link preview reads recorded results only', async () => {
   assert.equal(weekCardFacts({ week: 9, legs: [] }).status, 'PICKS OPEN');
 });
 
+test('the link preview is the playoff race from Week 15, and the parlay before it', async () => {
+  const { raceCardFacts } = await import('../lib/share-card.mjs');
+  assert.equal(raceCardFacts(Date.parse('2026-12-14T23:00:00Z')), null);
+  const f = raceCardFacts(Date.parse('2027-01-01T04:00:00Z'));
+  assert.equal(f.title, 'Playoff race');
+  assert.equal(f.line, 'Most total points over Weeks 15 to 17 wins the title.');
+  assert.doesNotMatch(Object.values(f).join(' '), /parlay/i);
+});
+
 test('week share line', async () => {
   const { weekShareText } = await import('../lib/share-card.mjs');
   assert.equal(weekShareText({ week: 8, status: '0 of 11 hit · killed by DJ Cricket', odds: 79578, url: 'https://x/week' }),

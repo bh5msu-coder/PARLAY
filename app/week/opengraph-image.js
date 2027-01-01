@@ -1,16 +1,22 @@
 import { ImageResponse } from 'next/og';
 import { loadDbWeeks } from '../../lib/db-weeks.mjs';
 import { ident } from '../../lib/ident.mjs';
-import { weekCardFacts } from '../../lib/share-card.mjs';
+import { raceCardFacts, weekCardFacts } from '../../lib/share-card.mjs';
 import { cardElement, ogFonts, OG_SIZE } from '../../components/og/card';
 
-export const alt = 'This week’s parlay';
+export const alt = 'Our Holm League';
 export const size = OG_SIZE;
 export const contentType = 'image/png';
 // Weeks live in the database now, so the card is rebuilt every 5 minutes instead of once per deploy.
 export const revalidate = 300;
 
 export default async function Image() {
+  const race = raceCardFacts(Date.now(), (n) => ident.nick(n) || n);
+  if (race) {
+    return new ImageResponse(await cardElement({
+      eyebrow: race.eyebrow, title: race.title, line: race.line, stats: [{ label: 'PLAYOFF TEAMS', value: race.teams }],
+    }), { ...size, fonts: await ogFonts() });
+  }
   // The database is the record. If it can't be read, the card says only "The weekly parlay".
   let weeks;
   try { weeks = await loadDbWeeks(2026); } catch (e) { weeks = []; }
