@@ -39,9 +39,9 @@ export default function QuickPick() {
     const who = ident.canonical(f.who);
     const leg = formToLeg(f);
     const errs = validatePick(leg, who, roster);
-    if (errs.length) { toast(errs[0]); return; }
+    if (errs.length) { toast(errs[0]); return false; }
     store.setYou(who);
-    await store.savePick({ week, who, leg, source: 'web' });
+    return (await store.savePick({ week, who, leg, source: 'web' })).ok;
   };
 
   const importPaste = async () => {

@@ -8,7 +8,7 @@ import { weeklyLegs } from '../lib/stats.mjs';
 import { toast } from '../lib/clients.mjs';
 import { legToForm, placedTicketPicks } from '../lib/pick-form.mjs';
 import { savedPickText, waShareHref } from '../lib/pick-share.mjs';
-import { HOST_NAME, findGame, findGameByTeam, gameFor, hostBriefing, hostFacts, hostIntro, hostReply, markSeen, shouldAutoOpen } from '../lib/host.mjs';
+import { HOST_NAME, findGame, findGameByTeam, gameFor, hostBriefing, hostFacts, hostIntro, hostReply } from '../lib/host.mjs';
 import { statFromText } from '../lib/prop-lines.mjs';
 
 /** Quick asks. Each one is answered from the store with lib/host.mjs; nothing here calls a model. */
@@ -88,7 +88,7 @@ function Bubble({ from, lines, bet, canSave, busy, done, share, onSave, onEdit }
   );
 }
 
-/** Sarge, the sports book host: introduces itself once per NFL week, then waits behind its chip button.
+/** Sarge, the sports book host: waits behind its chip button and opens only when tapped.
  *  Type a bet and Sarge reads it back; the pick is saved only when the manager taps Save pick (the same
  *  store.savePick the Pick page uses). It never places a wager. */
 export default function BookingHost() {
@@ -104,16 +104,6 @@ export default function BookingHost() {
   const endRef = useRef(null);
   const inputRef = useRef(null);
   const active = ready ? (store.state.pick.week || (store.state.nfl && store.state.nfl.active)) : null;
-
-  useEffect(() => {
-    if (!active) return;
-    try {
-      // Phones and tablets keep the launcher only: there the panel floats over the page (it covered the week's main
-      // action and stacked on the install banner). From 1280px it docks as a rail beside the page, so it can open.
-      const phone = window.matchMedia && window.matchMedia('(max-width: 1279px)').matches;
-      if (!phone && shouldAutoOpen(localStorage, active)) { setOpen(true); markSeen(localStorage, active); }
-    } catch (e) { /* storage blocked: stay closed */ }
-  }, [active]);
 
   // This week's pairings are read only once the panel is open (one cached ESPN read per week).
   useEffect(() => { if (open && active && store.loadHostMatchups) store.loadHostMatchups(active); }, [open, active, store]);

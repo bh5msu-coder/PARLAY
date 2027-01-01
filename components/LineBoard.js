@@ -6,12 +6,17 @@ import { formToLeg } from '../lib/pick-form.mjs';
 import { formPropKey, legPropKey } from '../lib/props.mjs';
 import PropsPanel from './PropsPanel';
 import TypedBet from './TypedBet';
+import SaveButton, { useSave } from './SaveButton';
 
 /** Tap-a-line pick board: every game this week with its spread, total and moneyline from the
  *  ESPN odds feed, plus a Props button per game (Anytime TD, First TD, which team scores first).
- *  One tap fills the pick form; a sticky bar confirms and saves. */
-export default function LineBoard({ games, week, form, submissions, you, espn, onTap, onSave, onClear, onManual }) {
+ *  One tap fills the pick form; a sticky bar confirms and saves. `onSave` resolves true once the server has the pick. */
+export default function LineBoard({ games, week, form, submissions, you, espn, onTap: tap, onSave, onClear, onManual }) {
   const [openGame, setOpenGame] = useState('');
+  const [savedLabel, setSavedLabel] = useState('');
+  const { phase, run } = useSave(onSave);
+  // A save clears the form when it lands, so a line tapped meanwhile would be lost. Wait for the answer.
+  const onTap = (next) => { if (phase !== 'saving') tap(next); };
   // Started games cannot be picked; keep them out of the way.
   const all = games || [];
   const list = all.filter((g) => g.pre);
@@ -20,6 +25,7 @@ export default function LineBoard({ games, week, form, submissions, you, espn, o
   const current = form && form.gameAway ? legMarket(formToLeg(form), { away: form.gameAway, home: form.gameHome }) : '';
   const lineKey = current && !current.startsWith('first-') ? `${form.gameAway}|${form.gameHome}|${current}` : '';
   const propKey = formPropKey(form);
+  const picked = lineKey || propKey ? form.label + (form.odds ? ' (' + fmtPrice(Number(form.odds)) + ')' : '') : '';
   const takenBy = {};
   const takenProps = {};
   (submissions || []).forEach((s) => {
@@ -97,14 +103,14 @@ export default function LineBoard({ games, week, form, submissions, you, espn, o
         })}
       </div>
       {started ? <p className="muted lineboard__started">{`${started} game${started === 1 ? '' : 's'} already kicked off. A late pick can still go in by hand below; the book may not take it pre-game.`}</p> : null}
-      {lineKey || propKey ? (
+      {lineKey || propKey || phase !== 'idle' ? (
         <div className="pickbar" role="region" aria-label="Confirm your pick">
           <div className="pickbar__text">
             <span className="label">{you ? whoLabel(you) : 'Choose your name above'}</span>
-            <strong>{form.label}{form.odds ? ' (' + fmtPrice(Number(form.odds)) + ')' : ''}</strong>
+            <strong>{picked || savedLabel}</strong>
           </div>
-          <button type="button" className="btn btn--secondary" onClick={onClear}>Clear</button>
-          <button type="button" className="btn btn--cta" onClick={onSave} disabled={!you}>Save pick</button>
+          <button type="button" className="btn btn--secondary" onClick={onClear} disabled={!picked || phase === 'saving'}>Clear</button>
+          <SaveButton phase={picked && phase === 'saved' ? 'idle' : phase} onClick={() => { if (picked) { setSavedLabel(picked); run(); } }} disabled={!you}>Save pick</SaveButton>
         </div>
       ) : null}
     </div>

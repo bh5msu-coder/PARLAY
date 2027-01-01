@@ -2,7 +2,7 @@
 import { useLeague } from './LeagueProvider';
 import { ChampionTrophy, Roll, useSwap } from './Look';
 import { ident, whoLabel } from '../lib/ident.mjs';
-import { PLAYOFF_RACE, raceHeadline, raceTable, raceTrophy } from '../lib/playoff-race.mjs';
+import { PLAYOFF_RACE, raceHeadline, raceRule, raceTable, raceTrophy } from '../lib/playoff-race.mjs';
 import { fmtPts, ordinal } from '../lib/week-story.mjs';
 
 /** The playoff scores, open on the page, on top of the home page from Week 15. Each team's weeks stack into one bar, a
@@ -11,10 +11,10 @@ import { fmtPts, ordinal } from '../lib/week-story.mjs';
 export default function PlayoffRace() {
   const { state } = useLeague();
   const t = raceTable(state.race, state.nfl);
-  const swap = useSwap(t.rows.map((r) => r.who).join('|'));
-  // A week that just kicked off has nothing to show until the first load lands.
+  // Until the first load lands, some weeks are missing and the order would be wrong. The rows hold their space, unseen.
   const loading = t.missing.length > 0 && !state.race;
-  const { head, line } = loading ? { head: 'The title race', line: 'Loading scores.' } : raceHeadline(t, whoLabel);
+  const swap = useSwap(loading ? null : t.rows.map((r) => r.who).join('|'));
+  const { head, line } = loading ? { head: 'The title race', line: `Loading scores. ${raceRule(t)}` } : raceHeadline(t, whoLabel);
   const me = state.config.you ? ident.canonical(state.config.you) : '';
   const mine = t.rows.find((r) => r.who === me);
   const best = t.rows[0].total;
@@ -38,8 +38,8 @@ export default function PlayoffRace() {
         <div>
           <h2 className="lead__h lead__h--race">{head}</h2>
           <p className="lead__p">{line}</p>
-          {you ? <p className="lead__you">{you}</p> : null}
-          <button type="button" className="btn btn--big race__share" onClick={share}>{t.done ? 'Share the final' : 'Share the race'}</button>
+          {you ? <p className="lead__you">{loading ? '\u00a0' : you}</p> : null}
+          <button type="button" className="btn btn--big race__share" onClick={share} disabled={loading}>{t.done ? 'Share the final' : 'Share the race'}</button>
         </div>
       </div>
       {winners.length === 1 ? (
@@ -47,8 +47,8 @@ export default function PlayoffRace() {
           {past.map((c) => <li key={c.year}><span>{c.year}</span><b>{whoLabel(c.owner)}</b></li>)}
           <li><span>{PLAYOFF_RACE.season}</span><b className="is-title">{whoLabel(winners[0].who)}</b></li>
         </ol>) : null}
-      {left ? <p className="race__key only-phone">{`${mark}, the upright line`}</p> : null}
-      <table className={'rt' + (t.started ? '' : ' rt--pre')}>
+      {left ? <p className="race__key only-phone">{loading ? '\u00a0' : `${mark}, the upright line`}</p> : null}
+      <table key={loading ? 'wait' : 'race'} className={'rt' + (t.started ? '' : ' rt--pre') + (loading ? ' rt--wait' : '')} aria-hidden={loading || undefined}>
         <thead><tr><th><span className="sr-only">Place</span></th><th>Manager</th><th className="rt__lineh">{left ? <span style={{ left }}>{mark}</span> : null}</th>
           <th className="r">{t.started ? 'Behind' : <span className="sr-only">Behind</span>}</th><th className="r">Total</th>
           {t.weeks.map((w, i) => <th key={w.week} className="r rt__wk"><i className={'rseg rseg--' + i} />{`Week ${w.week}`}{w.status === 'live' ? <span className="rt__live">so far</span> : null}</th>)}</tr></thead>

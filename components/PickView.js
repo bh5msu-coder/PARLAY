@@ -10,6 +10,7 @@ import { LAST_PARLAY_WEEK, SEASON_OVER_TEXT } from '../lib/parlay-season.mjs';
 import { PICK_API, toast } from '../lib/clients.mjs';
 import { rule } from '../lib/rules.mjs';
 import LineBoard from './LineBoard';
+import SaveButton, { useSave } from './SaveButton';
 import ShortTable from './ShortTable';
 import { Lead, Section } from './Look';
 import { gradingPending } from '../lib/load-status.mjs';
@@ -46,6 +47,11 @@ export function ImportReport({ report }) {
       {report.importLog === 'table-missing' ? <p className="muted">Import log table is not set up (run supabase/migrations/002_expanded_model.sql); picks were still saved.</p> : null}
     </div>
   );
+}
+
+function ManualSave({ onSave }) {
+  const { phase, run } = useSave(onSave);
+  return <SaveButton phase={phase} onClick={run}>Save my pick</SaveButton>;
 }
 
 export default function PickView() {
@@ -94,9 +100,9 @@ export default function PickView() {
     const who = ident.canonical(f.who);
     const leg = formToLeg(f);
     const errs = validatePick(leg, who, roster);
-    if (errs.length) { toast(errs[0]); return; }
+    if (errs.length) { toast(errs[0]); return false; }
     store.setYou(who);
-    await sendPick(who, leg, source, false);
+    return sendPick(who, leg, source, false);
   };
 
   const retryPending = async (quiet) => {
@@ -215,7 +221,7 @@ export default function PickView() {
             <label className="field"><span className="field__label">Your price (optional)</span><input type="number" placeholder="-110" value={f.odds} onChange={(e) => setF('odds', e.target.value)} /></label>
           </div>
           <div className="inline">
-            <button className="btn btn--cta" type="button" onClick={() => submitPick('web')}>Save my pick</button>
+            <ManualSave onSave={() => submitPick('web')} />
           </div>
           </details>
         </div>
