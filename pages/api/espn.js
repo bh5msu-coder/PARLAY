@@ -81,12 +81,14 @@ export function slimFfl(data, scoringPeriodId) {
   const matchups = [];
   const num = (v) => (v == null || v === '' || Number.isNaN(Number(v)) ? null : Number(v));
   // ESPN playoff rounds can cover two weeks (matchupPeriods { 15: [15, 16] }), and then a side's total is both weeks added up.
+  // Later rounds then run behind the calendar ({ 16: [17] }), so a round's week always comes from this list, not its number.
   const periodsOf = ((data.settings || {}).scheduleSettings || {}).matchupPeriods || {};
   for (const mu of data.schedule || []) {
     const period = mu.matchupPeriodId != null ? mu.matchupPeriodId : mu.scoringPeriodId;
     const listed = (period != null && periodsOf[period]) || [];
-    const weeks = listed.length > 1 ? listed.map(Number) : null;
-    if (weeks ? !weeks.includes(sp) : period != null && Number(period) !== sp) continue;
+    const covers = listed.length ? listed.map(Number) : period != null ? [Number(period)] : [sp];
+    if (!covers.includes(sp)) continue;
+    const weeks = covers.length > 1 ? covers : null;
     // One week's points. In a two-week round only that week's own score counts, never the running total.
     const side = (x) => {
       if (!x) return null;
