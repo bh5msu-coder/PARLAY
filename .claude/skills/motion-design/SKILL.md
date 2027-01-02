@@ -9,7 +9,9 @@ Apply these rules whenever adding or reviewing animation, transitions, or intera
 
 ## Before you animate
 
-These limits override every effect in the motion sections below.
+These limits override every effect in this file, hero section above
+included — hero count-ups/stagger/parallax count against the same
+one-or-two-kinds-per-page budget.
 
 - **Check frequency first.** Check how often the action is used before
   adding motion. Search, menus, shortcuts and table actions open instantly.
@@ -34,30 +36,53 @@ These limits override every effect in the motion sections below.
 
 ## Animation principles
 
+Disney's twelve, adapted to UI (the reel lists mixed in UX laws —
+those live in UX laws, not here):
+
 - Squash & stretch: elements compress slightly on impact and stretch
   in motion, so they feel like they have weight.
 - Anticipation: add a small wind-up/pull-back before a big movement
-  so users see it coming.
+  so users see it coming (a button compressing before it launches a
+  fly-to-cart arc — not success feedback, which comes after).
 - Staging: direct attention to one thing at a time; don't animate
   everything at once.
-- Pose to pose: define the key states and let CSS/transitions
-  interpolate between them.
-- Follow-through: trailing parts keep moving briefly after the main
-  element stops, then settle.
-- Slow in & slow out: always ease in and out — never animate at a
-  constant (linear) speed.
-- Arcs: move elements along curved paths, not straight lines.
+- Straight-ahead vs pose-to-pose: pose-to-pose for UI — define key
+  states, let CSS/transitions interpolate. Straight-ahead (frame by
+  frame) only for character/illustration work.
+- Follow-through & overlapping action: trailing parts keep moving
+  briefly after the main element stops, then settle; parts start
+  and stop at different times.
+- Slow in & slow out, by direction (canonical): ease-out for
+  entering/leaving, ease-in-out for moving within the screen, never
+  ease-in for entrances. Linear only for continuous motion —
+  indeterminate progress, rotation, marquees/tickers.
+- Arcs: free-moving elements (fly-to-cart, badge bump) follow
+  curved paths; constrained motion (sliders, drawers, accordions,
+  tab markers) moves straight along its track.
 - Secondary action: add a small supporting flourish that reinforces
-  the main action.
-- Snappy timing: keep UI animations at 350ms or less; duration sets the
-  feel. One exception: the success tick, about 470ms.
-- Exaggerated feedback: push feedback slightly past realistic so the
+  the main action (heart count ticks up).
+- Timing: duration carries meaning — ~100ms snappy, ~300ms standard,
+  routine UI capped at 350ms. Scoped exceptions only: success tick
+  ~470ms, add-to-cart arc ~500ms, notification bell ~760ms, error
+  shake ~360ms, rare deliberate celebration up to 1s. Anything else
+  over 350ms needs a reason.
+- Exaggeration: push feedback slightly past realistic so the
   moment registers.
-- Solid drawing / 3D: give flat elements depth and volume.
+- Solid drawing: give flat elements consistent volume, shading,
+  shadow.
 - Appeal: overall polish is the sum of small details done with care.
-- Frequency of use (Emil Kowalski): the more often an interaction is
-  used, the less it should animate. Keyboard-driven and repeated
-  actions get little or no animation.
+
+UI additions (not Disney — Emil Kowalski / David Mráz):
+
+- Frequency of use: the more often an interaction is used, the less
+  it should animate. 100x/day and keyboard-driven actions get
+  near-zero motion; once-a-week actions can celebrate.
+- **Staggering** — list items offset 30–60ms apart (canonical), not
+  all at once.
+- **Origin awareness** — menus/popovers grow from their trigger.
+- **Rubber banding** — overscroll stretches, snaps back.
+- **Interruptible motion** — animations can be reversed/retargeted
+  mid-flight without snapping.
 
 ## Motion vocabulary
 
@@ -236,12 +261,132 @@ More micro-interactions (ask by name, part 4):
 - **Idle mascot** — characters float and blink at rest so social/
   invite screens feel alive, not clip-arty.
 
+Micro-interaction specs (Motion Ui Interface):
+
+- **Add to cart** — item flies an arc into the cart, badge bumps;
+  ~500ms.
+- **Submit button morph** — pill → spinner → tick in one shape
+  (260px → 64px), never three separate elements.
+- **List load stagger** — rows arrive 30–60ms apart (canonical
+  stagger; ~50ms for long lists).
+- **Swipe away** — follows the finger, tilts ~12°, flicks off.
+- **Card flip** — 180° turn, lifts ~8% scale halfway through.
+- **Notification bell** — swings ±24°, settles in ~760ms.
+
+Twenty micro-interactions worth stealing (David Mráz):
+
+- **Accordion** — chevron rows expanding in place (shipping,
+  returns, warranty).
+- **Bell ring** — notification bell shakes with a red count badge.
+- **Liquid tabs** — selected pill/circle flows fluidly between
+  tab icons.
+- **Velocity slider** — value bubble tilts/scales with drag speed.
+- **Voice record** — mic button with live waveform and timer.
+- **Reaction pick** — emoji chips under a message, one highlighted.
+- **Toast stack** — notifications stack and slide, each dismissible.
+- **Pull to refresh** — list pulls down with a refresh affordance.
+- **Drag to reorder** — rows with handles dragged into new order.
+- **Pattern unlock** — 3x3 dots light as the pattern is traced.
+- **Undo countdown** — "Deleted / Undo" pill with a countdown ring.
+- **Slide to confirm** — handle slides across to complete ("Paid").
+- **Typing bubble** — messages appear as if typed, not popped in.
+- **Tilt card** — payment card tilts in 3D toward the cursor.
+- **Long-press menu** — context menu pops from the pressed item.
+- **Battery charge** — fill + percentage counting to full.
+- **Streak flame** — flame with day dots filling in.
+- **Command palette** — key-cap Cmd-K button that presses in.
+- **Swipe to delete** — row swipes sideways to reveal delete.
+
+Ten notification toast styles (StefBuilds — pick by moment, not
+one toast for everything; two names are best reads of a garbled
+transcript):
+
+- **Slide in** — classic corner entry for routine confirmations.
+- **Stacked** — notifications pile like cards, newest on top.
+- **Progress toast** — live progress bar inside the toast for
+  uploads/builds.
+- **Confetti success** — celebration burst for milestones.
+- **Dynamic island toast** — pill expands from top center with
+  status (toast variant of the iOS Dynamic Island pattern).
+- **Undo toast** — action + Undo with countdown (deletes).
+- **Error shake** — toast shakes horizontally on failure.
+- **Bubble pop** — scales in with a spring overshoot.
+- **Ticker** — scrolling/marquee text for long messages (best
+  read; transcript garbled).
+- **Unlock** — lock icon flips open for access granted.
+
+Feedback selection rule: result of an action the user just took in
+place → button morphs (label → spinner → Sent, after server
+confirm), no toast. Async/background events, errors needing retry,
+and undoable deletes → toast. Destructive actions: reversible →
+undo toast/countdown; irreversible but routine → hold-to-confirm;
+irreversible and high-stakes (payment, send money) → slide-to-
+confirm or typed confirmation. One pattern per app, used everywhere.
+
+Ten menu animations (StefBuilds; garbled names read as radial
+menu / command palette):
+
+- **Hamburger morph** — icon lines morph into an X.
+- **Full-screen overlay** — menu takes the whole screen, big type.
+- **Circle expand** — menu grows as a circle from its button.
+- **Bottom sheet** — slides up, drag to dismiss (mobile).
+- **Tab bar pill** — selected pill glides between tabs.
+- **Dropdown stagger** — items cascade in one by one.
+- **Radial menu** — options fan out in an arc from the trigger.
+- **Mega menu** — full-width panel, grouped columns.
+
+Ten interface transitions (Charles Liu, Jan 1, 2027):
+
+- **Momentum dial** — flick and it keeps spinning; center needle
+  leans more the faster it goes.
+- **Sweep reveal** — shine sweeps a gray skeleton, content
+  appears right behind it.
+- **Elastic tab indicator** — highlight stretches over the tapped
+  tab, then shrinks to fit.
+- **Hold to delete** — button fills while held, empties if
+  released early.
+- **Transform origin** — menu grows out of the button pressed.
+- **Overshoot** — elements shift past their spot, spring back
+  (someone joins a call).
+- **Pixel dissolve** — image breaks into pixels, new one
+  dissolves in.
+- **Progress button** — upload button becomes its own progress bar.
+- **Interruptible animation** — close mid-open, it reverses from
+  exactly where it is.
+- **Light pulse** — card slides into slot, ring of light bursts
+  to the screen edges.
+
+More toast variants (StefBuilds, Dec 30 — beyond the earlier ten):
+
+- **Glass float** — frosted translucent toast floating over content.
+- **Toaster pop** — toast literally pops up like bread; playful
+  brands only.
+- **Neon error** — glowing red outline for failures that must be
+  noticed.
+- **Chat ping** — message-style toast with avatar + reply action.
+- (Clean slide, card stack, undo bar, progress fill, swipe away,
+  confetti already covered above.)
+
+Ten progress bar designs (StefBuilds; garbled names read as
+candy stripes / battery cells / dot trail):
+
+- **Gradient glow** — fill with glowing gradient tip.
+- **Candy stripes** — animated diagonal stripes in the fill.
+- **Battery cells** — segmented blocks filling one by one.
+- **Dot trail** — dots light up along the track.
+- **Ring** — circular progress around a number/icon.
+- **Liquid tank** — wavy liquid level rises in a container.
+- **Rocket track** — rocket travels the bar leaving a trail.
+- **Terminal bar** — monospace [####----] ASCII style.
+- **Level up** — XP bar that bursts on level gain.
+- **Checklist** — steps check off as progress advances.
+
 ## Premium motion details (exact values)
 
 Cheap vs. premium is mostly motion quality. Concrete specs:
 
-- **Button press** — scale down to ~95% on press, spring back on
-  release.
+- **Button press** — scale to 0.97 on press (~150ms ease-out),
+  spring back on release. Canonical press scale everywhere.
 - **Pull to refresh** — resistance: finger travels 100%, list follows
   only ~35% (rubber-banding).
 - **Rolling numbers** — digits roll into place staggered ~100ms apart
@@ -278,18 +423,20 @@ Animation implementation details:
   also animate; the extra motion just feels heavy.
 - **Ease by direction** — entering/leaving: ease-out; moving within
   the screen: ease-in-out; never ease-in for entrances.
-- **Custom easing curves** (e.g. cubic-bezier(0.645, 0.045, 0.355, 1))
-  over the CSS built-ins.
+- **Custom easing curves** over the CSS built-ins, matched to
+  direction: cubic-bezier(0.645, 0.045, 0.355, 1) is an ease-in-out
+  curve — for on-screen moves, not entrances (entrances ease-out).
 - **Only the first tooltip waits** — once one is open, the next shows
   instantly with no animation.
 - **Hover flicker fix** — move a child on hover, not the hovered
   element itself, so the hover state doesn't drop.
 - **Wrong password shakes** — translateX 0, −10, 10, −6, 6, −3, 0px
-  over ~360ms, plus the red state.
+  over ~360ms, plus the red state (scoped exception to the 350ms cap).
 - **Steppers slide directionally** — next step enters from the
   direction of travel instead of crossfading.
 - **Accordion height animates** — `interpolate-size: allow-keywords`
-  lets `height: auto` transition smoothly.
+  lets `height: auto` transition smoothly (Chromium-only as of
+  Jan 2027; ship a JS/grid-rows fallback for other browsers).
 - **Velocity handoff** — flicks/drags release into a spring that
   keeps the release velocity, not a fixed-duration transition;
   carousels resist past either end, then spring back.
@@ -297,8 +444,9 @@ Animation implementation details:
   their shadow at the peak.
 - **Swap in place** — when replacing one element with another, the
   new one takes the slot immediately (popLayout-style), no gap.
-- **Shaky animation fix** — `will-change: transform` keeps the
-  element on the GPU instead of swapping renderers mid-flight.
+- **Shaky animation fix** — `will-change: transform` is a compositing
+  hint: apply just before the animation, remove after. Left on
+  permanently it wastes memory and can hurt more than help.
 - **Object constancy** — values slide/roll instead of swapping so
   the eye can follow; animate only the digit/part that changed.
 - **Natural mapping + snapping** — controls move the way the real
@@ -330,13 +478,13 @@ Animation implementation details:
   accelerating gravity.
 
 
-More named transitions (ask by name; standard meanings):
+More named transitions (ask by name; reel-coined vocabulary — define
+the effect when prompting, don't assume the AI knows the term):
 
 - **Number pop-in** — value scales/pops as it changes.
 - **Gooey plus reveal** — + button melts open into its actions.
 - **Avatar group hover** — stacked avatars fan out on hover.
 - **Card stack hover** — stacked cards spread to preview the deck.
-- **Error shake** — field/element shakes on invalid input.
 - **Input clear dissolve** — cleared text dissolves rather than
   vanishing.
 - **Shimmer text** — light band travels across the text (loading/

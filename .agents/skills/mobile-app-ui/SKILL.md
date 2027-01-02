@@ -13,8 +13,10 @@ The default flat tab bar is the tell of a vibe-coded app. Upgrade it:
 
 - **Floating pill tab bar** — detached from the screen edge, rounded,
   with shadow; content scrolls beneath it.
-- **Thumb-zone search** — put search at the bottom right, where the
-  thumb already rests, not top-right.
+- **Thumb-zone search** — bottom right, where the thumb rests, not
+  top-right. Bottom zone holds one primary element: floating pill
+  bar OR expanding bottom bar OR thumb search — pick one, don't
+  stack all three.
 - **Animated tab icons** — icons animate (fill, bounce, morph) when
   tapped/selected.
 - **Shrinking tab bar** — bar compacts/hides as the user scrolls down,
@@ -22,15 +24,18 @@ The default flat tab bar is the tell of a vibe-coded app. Upgrade it:
 - **Collapsing large title** — big page title shrinks into the top
   bar as you scroll.
 - **Swipe between tabs** — horizontal swipe switches tabs, not just
-  tapping.
+  tapping. Gesture priority: system edge-back wins at the edge;
+  carousels/row-swipe/bottom-sheet drag own their elements; tab
+  swipe and swipe-back-anywhere only on plain content areas.
 - **Long-press shortcuts** — long-pressing a tab pulls up quick
   actions for that section.
 - **Expanding bottom bar** — bottom bar grows into a full menu when
   tapped.
 - **Slide-over side menu** — drawer pushes the whole screen sideways
   rather than overlaying it.
-- **Swipe back anywhere** — back gesture works from anywhere on
-  screen, not only the edge.
+- **Swipe back anywhere** — back gesture from anywhere on plain
+  content, not only the edge — but never steal it from carousels,
+  row actions, sliders, or sheet drags (see gesture priority).
 
 
 Mobile-web details (feel native in the browser):
@@ -55,19 +60,36 @@ Mobile-web details (feel native in the browser):
   transitions during a theme switch so everything doesn't animate.
 - **Anchor offset** — `scroll-margin-top` equal to the sticky header
   height so anchored headings don't land underneath it.
-- **`100dvh`, not `100vh`** — full-height sections use dynamic
-  viewport units so mobile Safari chrome doesn't break them.
+- **Viewport units by job** — `100dvh` for app shells that should
+  track Safari chrome; `svh` for heroes/sections that must not
+  resize/jump as chrome shows/hides; never bare `100vh` on mobile
+  (see Safe areas & viewport).
+
+Nine iOS feedback patterns (David Mráz — vocabulary to name):
+
+- **Dynamic Island** — live status in the expanding top pill.
+- **Live Activity** — ongoing event (delivery, score, timer) on
+  lock screen / island, updated in place.
+- **HUD** — transient centered overlay (volume, saved) that
+  fades without blocking.
+- **Action sheet** — bottom sheet of choices for one item,
+  destructive option separated in red.
+- **Swipe actions** — row swipe reveals contextual actions.
+- **Haptic feedback** — tactile ticks on toggles, snaps, success;
+  pair with visual change, never alone.
+- **Jiggle mode** — long-press edit state, icons wiggle with
+  delete badges.
+- **Symbol effect** — SF Symbol animates (heart fills/bounces)
+  on state change.
+- **Shake to undo** — physical shake offers undo of last edit.
 
 ## App components by name
 
 Ask for these by name — AI builds them correctly when named:
 
 - **Picker wheel** — iOS-style spinning drum selector (date/time).
-- **Tooltip** — small label that appears on hover/long-press.
 - **Rating stars** — tappable star row for 1–5 ratings.
-- **Accordion** — stacked sections that expand/collapse in place.
 - **Search bar** — dedicated search field, often with cancel action.
-- **Action sheet** — bottom sheet of contextual actions (iOS style).
 - **Avatar stack** — overlapping profile pictures showing a group.
 - **Switch** — on/off toggle.
 - **Breadcrumbs** — path trail showing location in a hierarchy.
@@ -97,8 +119,26 @@ Screenshot sets that sell the app (Charles Liu's redesign series):
   route line, mascot) so any single screenshot is identifiable.
 - **Anchor with numbers** — "as low as $0", "3–7 min" set the scale;
   vague "affordable/quick" doesn't.
-- **Equal-lightness color fields** — set background colors to the
-  same OKLCH lightness so white text stays readable (~5:1) on all.
+- **Equal-lightness color fields** — same OKLCH lightness keeps
+  fields visually even, but lightness ≠ WCAG contrast (relative
+  luminance, hue/chroma matter) — verify each text/background pair
+  hits 4.5:1 before shipping.
+
+## Safe areas & viewport
+
+- **Safe-area insets** — pad fixed bars/sheets with
+  `env(safe-area-inset-*)`; `viewport-fit=cover` only when you
+  handle the insets yourself.
+- **Dynamic Island / notch** — top content clears the island inset;
+  floating pills sit below it, never under it.
+- **Viewport units by job** — `dvh` app shells tracking browser
+  chrome, `svh` stable heroes/sections, `lvh` only for backgrounds
+  meant to bleed under chrome. Never bare `100vh` on mobile.
+- **Keyboard viewport** — inputs scroll into view above the
+  on-screen keyboard; bottom bars hide or ride up, never cover the
+  field or its error.
+- **Orientation** — landscape phones keep primary actions reachable;
+  don't lock orientation unless the content truly requires it.
 
 ## Before finishing
 
